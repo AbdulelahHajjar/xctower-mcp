@@ -81,7 +81,7 @@ Switching installations requires checking your existing trust settings first.
 ## Install from source
 
 ```sh
-git clone https://github.com/SevenBitsTools/xctower-mcp.git
+git clone https://github.com/AbdulelahHajjar/xctower-mcp.git
 cd xctower-mcp
 swift setup.swift
 ~/bin/xctower setup
