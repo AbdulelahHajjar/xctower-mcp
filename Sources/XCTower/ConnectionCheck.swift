@@ -17,13 +17,19 @@ final class ConnectionCheck {
         }
     }
 
-    func run(_ shim: Shim, timeout: TimeInterval = 60) throws -> String {
+    func run(home: URL, promptCleared: Bool = false) throws -> String {
+        let shim: Shim
+        do {
+            shim = try Shim(home: home, confirmCleared: promptCleared, report: receive)
+        } catch {
+            throw Failure("Cannot prepare local state. Check access to XCTower’s settings and logs directories.")
+        }
         let start = ContinuousClock.now
         let lifecycle = XcodeLifecycle { [weak shim] event in shim?.receive(event) }
         lifecycle.start()
         defer { shim.stopBridge() }
         let result = withExtendedLifetime(lifecycle) {
-            wait(on: shim, until: start + .seconds(timeout))
+            wait(on: shim, until: start + .seconds(60))
         }
         let elapsed = Int(start.duration(to: .now) / .milliseconds(1))
         let os = ProcessInfo.processInfo.operatingSystemVersion
@@ -33,7 +39,7 @@ final class ConnectionCheck {
         case .connected:
             return report + shim.approvalReport
         case .initializing, .discovering:
-            throw Failure(report + " This check has ended. Decline any leftover prompt for this check. Only after checking Xcode, run xctower check --prompt-cleared.")
+            throw Failure(report + " This test has ended. " + ConnectionStage.promptRecovery)
         default:
             throw Failure(report)
         }

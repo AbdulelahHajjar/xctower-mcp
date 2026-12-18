@@ -30,8 +30,8 @@ struct XCTower {
     Get started
       setup                      Connect agents and choose optional features
       connect claude | codex     Add, switch or repair one user-level connection
-      doctor                     Check settings and permissions without making changes
-      check [--prompt-cleared]   Verify a live workspace reply (Xcode may ask for approval)
+      doctor                     Check settings and permissions without connecting to Xcode
+      doctor --live              Verify a live workspace reply (Xcode may ask for approval)
       -h, --help, help           Show this help
 
     🪄 XCTower Auto Approve
@@ -51,7 +51,7 @@ struct XCTower {
       serve                      Start the Xcode MCP server on stdio
 
     Run xctower setup to begin. Reconnect clients after a change.
-    Use check --prompt-cleared only after inspecting Xcode and dismissing a stale prompt.
+    Use doctor --live --prompt-cleared only after inspecting Xcode and dismissing a stale prompt.
     """
 
     @MainActor
@@ -89,9 +89,14 @@ struct XCTower {
                 }
             }
         case "doctor":
-            guard args.isEmpty else { throw Failure(usage) }
-            var doctor = Doctor(home: home)
-            if doctor.run() == false { exit(1) }
+            if args.isEmpty {
+                var doctor = Doctor(home: home)
+                if doctor.run() == false { exit(1) }
+            } else {
+                let cleared = args == ["--live", "--prompt-cleared"]
+                guard args == ["--live"] || cleared else { throw Failure(usage) }
+                print(try ConnectionCheck().run(home: home, promptCleared: cleared))
+            }
         case "connect":
             guard args.count == 1, let client = CodingClient(rawValue: args[0]) else { throw Failure(usage) }
             try Wizard(home: home, only: client).run()
@@ -116,31 +121,9 @@ struct XCTower {
             let enabled = args == ["--lease"]
             try SetupState.setLease(enabled, home: home)
             print("XCTower Serialize is \(enabled ? "on" : "off"). Reconnect clients to apply this setting.")
-        case "serve", "check":
-            let confirm = command == "check" && args == ["--prompt-cleared"]
-            guard args.isEmpty || confirm else { throw Failure(usage) }
-            let log: FileHandle
-            do {
-                log = try PrivateLog.shim.open(in: directory)
-            } catch {
-                guard command == "check" else { throw error }
-                throw Failure("Cannot prepare local state. Check access to XCTower’s settings and logs directories.")
-            }
-            let check = command == "check" ? ConnectionCheck() : nil
-            let shim = Shim(
-                directory: directory,
-                lease: Lease(directory: leases, pid: getpid()),
-                requiresLease: FileManager.default.fileExists(atPath: directory.appendingPathComponent("lease-required").path),
-                log: log,
-                reporting: check != nil,
-                confirmCleared: confirm,
-                emit: check?.receive ?? Shim.writeLine
-            )
-            if let check {
-                print(try check.run(shim))
-            } else {
-                try shim.run()
-            }
+        case "serve":
+            guard args.isEmpty else { throw Failure(usage) }
+            try Shim(home: home).run()
         case "status":
             guard args.isEmpty else { throw Failure(usage) }
             let holder = try Lease(directory: leases, pid: getpid()).status()

@@ -53,7 +53,7 @@ struct Doctor {
             try StartupRecord.inspect(home.appendingPathComponent(".xctower"))
             return "No pending Xcode approval or handoff"
         }
-        print("  Live Xcode · Not tested · run xctower check")
+        print("  Live Xcode · Not tested · run xctower doctor --live with a project open")
         return healthy
     }
 }

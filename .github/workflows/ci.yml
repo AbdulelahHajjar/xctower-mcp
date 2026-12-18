@@ -55,19 +55,19 @@ jobs:
           "$HOME/bin/xctower" setup --no-lease
           test ! -e "$HOME/.xctower/lease-required"
           "$HOME/bin/xctower" setup --lease
-          "$HOME/bin/xctower" --help | grep -F "Verify a live workspace reply"
+          "$HOME/bin/xctower" --help | grep -F "doctor --live"
           "$HOME/bin/xctower" status
           codesign -dv "$HOME/bin/xctower" 2>&1 | grep -F 'Signature=adhoc'
           mkdir "$HOME/private-name"
           touch "$HOME/private-name/.xctower"
           invalid="$HOME/private-name"
           if output=$(HOME="$invalid" CFFIXED_USER_HOME="$invalid" \
-            XCTOWER_DEBUG=1 "$HOME/bin/xctower" check 2>&1); then
-            echo "Check accepted an unusable state directory"
+            XCTOWER_DEBUG=1 "$HOME/bin/xctower" doctor --live 2>&1); then
+            echo "Live diagnostics accepted an unusable state directory"
             exit 1
           fi
           if [[ "$output" != "Cannot prepare local state."* || "$output" == *"private-name"* ]]; then
-            echo "Unexpected or unsafe check output"
+            echo "Unexpected or unsafe live diagnostic output"
             exit 1
           fi
           missing=0000000000000000000000000000000000000000

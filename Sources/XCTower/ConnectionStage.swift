@@ -4,6 +4,8 @@ enum ConnectionStage: String {
 
     case local, bridge, unresolved, approver
 
+    static let promptRecovery = "Inspect Xcode and decline any stale prompt. Only then run xctower doctor --live --prompt-cleared."
+
     var advice: String {
         switch self {
         case .closed:
@@ -23,7 +25,7 @@ enum ConnectionStage: String {
         case .bridge:
             "Cannot verify or start the Xcode bridge. Use a full Apple Xcode installation with mcpbridge."
         case .unresolved:
-            "An earlier connection ended before approval was confirmed. Decline any stale prompt. Only after checking Xcode, run xctower check --prompt-cleared."
+            "An earlier connection ended before approval was confirmed. " + Self.promptRecovery
         case .disconnected:
             "The connection ended before a workspace reply. Confirm Xcode is still running and reconnect."
         case .failed:

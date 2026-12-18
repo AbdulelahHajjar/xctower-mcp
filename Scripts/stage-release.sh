@@ -60,7 +60,7 @@ if [[ $identity == - ]]; then
     cmp "$binary" "$HOME/bin/xctower"
     cmp "$helper" "$HOME/.xctower/libexec/xctower-approver"
     test ! -e "$HOME/Library/LaunchAgents/io.github.sevenbitstools.xctower.approver.plist"
-    "$HOME/bin/xctower" --help | grep -F 'Verify a live workspace reply'
+    "$HOME/bin/xctower" --help | grep -F 'doctor --live'
     echo 'Local packaging check passed. No release artifact was saved.'
 else
     codesign --sign "$identity" --timestamp --identifier "$identifier.disk" "$image"

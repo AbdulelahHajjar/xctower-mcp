@@ -13,7 +13,7 @@ A fresh install uses ad hoc signing, manual approval and parallel sessions.
 You can start without a certificate or Accessibility access.
 Use `~/bin/xctower` wherever these guides say `xctower` if that directory is outside your `PATH`.
 
-Open and focus a project. Run `~/bin/xctower check`, verify any request in Xcode and look
+Open and focus a project. Run `~/bin/xctower doctor --live`, verify any request in Xcode and look
 for `connected`. [Confirm the connection in your agent](clients.md#review-the-changes).
 
 ## Installer options
@@ -33,7 +33,7 @@ Every client using a trusted executable shares approval. This example enables al
 swift setup.swift --self-sign --auto-approve --lease
 ```
 
-Grant the helper access, then run `~/bin/xctower check` with a project open.
+Grant the helper access, then run `~/bin/xctower doctor --live` with a project open.
 
 ## Update
 

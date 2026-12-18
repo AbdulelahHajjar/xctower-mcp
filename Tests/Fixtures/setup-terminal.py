@@ -79,6 +79,23 @@ with tempfile.TemporaryDirectory(prefix="xctower-test-") as directory:
     run(home, [("Connect manually", b"\r"), ("Enable Auto Approve", b"\r"),
                ("parallel", b"\r"), ("No changes", b"\r")])
     assert not (home / ".xctower").exists()
+
+    def block_state():
+        (home / ".xctower").touch()
+        return b"t"
+
+    # Block the live test before it can reach a real Xcode session.
+    run(home, [("Connect manually", b"\r"), ("Enable Auto Approve", b"\r"),
+               ("parallel", b"\r"), ("No changes", block_state),
+               ("Cannot prepare local state.", b"")], expected=1)
+    run(home, [("Live Xcode · Not tested · run xctower doctor --live", b"")], ("doctor",), expected=1)
+    for args in [("check",), ("doctor", "--prompt-cleared"), ("doctor", "--live", "--live"),
+                 ("serve", "--live"), ("serve", "--prompt-cleared")]:
+        run(home, [("Usage: xctower", b"")], args, expected=1)
+    run(home, [("Cannot prepare local state.", b"")], ("doctor", "--live", "--prompt-cleared"), expected=1)
+    (home / ".xctower").unlink()
+    print("Wizard live test, explicit prompt recovery and argument validation passed.")
+
     run(home, [("Connect manually", b"\r"), ("Enable Auto Approve", b"\r"),
                ("parallel", b" \r"), ("Enter Apply", b"\r"), ("Summary", b"\r")])
     marker = home / ".xctower/lease-required"

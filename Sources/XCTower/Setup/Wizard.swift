@@ -26,7 +26,7 @@ final class Wizard {
         }
         terminal.close()
         for message in summary { print(message) }
-        if test { try XCTower.run(["check"]) }
+        if test { print(try ConnectionCheck().run(home: home)) }
     }
 }
 
@@ -143,7 +143,7 @@ private extension Wizard {
             switch try terminal.key() {
             case 116: return true
             case 10, 27, 113:
-                summary.append("Live Xcode not tested. Run xctower check when ready.")
+                summary.append("Live Xcode not tested. Run xctower doctor --live when ready.")
                 return false
             default: continue
             }

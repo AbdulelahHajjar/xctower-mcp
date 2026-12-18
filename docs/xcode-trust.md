@@ -25,7 +25,7 @@ for verified requests. It starts when attached and at each login.
 
 3. Wait for the helper to confirm access. The wizard waits up to five minutes.
    If the standalone command exited with a permission warning, rerun it.
-4. Run `xctower approver-status`, then `xctower check` with a project open.
+4. Run `xctower approver-status`, then [test a live connection](troubleshooting.md) with a project open.
    A connection that required no prompt tests connectivity only.
 
 **Access takes effect immediately.** A running helper can approve requests as soon as you grant

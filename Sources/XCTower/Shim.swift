@@ -27,6 +27,24 @@ final class Shim {
     private let waitLimit: TimeInterval
     private let readLimit: TimeInterval
 
+    convenience init(
+        home: URL,
+        confirmCleared: Bool = false,
+        report: (@MainActor (String) -> Void)? = nil
+    ) throws {
+        let directory = home.appendingPathComponent(".xctower")
+        let log = try PrivateLog.shim.open(in: directory)
+        self.init(
+            directory: directory,
+            lease: SetupState.lease(home: home),
+            requiresLease: FileManager.default.fileExists(atPath: directory.appendingPathComponent("lease-required").path),
+            log: log,
+            reporting: report != nil,
+            confirmCleared: confirmCleared,
+            emit: report ?? Shim.writeLine
+        )
+    }
+
     init(
         directory: URL,
         lease: Lease,

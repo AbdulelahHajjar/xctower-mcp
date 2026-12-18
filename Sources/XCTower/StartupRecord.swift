@@ -25,7 +25,7 @@ enum StartupRecord {
                 throw Failure("An old Xcode requester is still present or invalid. Close that connector and check again.")
             }
             guard let confirmedXcode else {
-                throw Failure("Interrupted approval from an older XCTower. Inspect Xcode, dismiss any stale prompt, then run xctower check --prompt-cleared.")
+                throw Failure("Interrupted approval from an older XCTower. " + ConnectionStage.promptRecovery)
             }
             guard record[0] == confirmedXcode || (kill(record[0], 0) == -1 && errno == ESRCH),
                   try ApprovalRecord.read(directory.appendingPathComponent("pending-press.json"))?.expired != false,

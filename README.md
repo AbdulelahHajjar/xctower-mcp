@@ -53,21 +53,17 @@ Every client using a trusted installation shares approval, including after updat
 
 ### Check your connection
 
-Open a project in Xcode and bring its window to the front. Run a live check in your terminal.
-
-```sh
-xctower check
-```
-
-Verify the request before clicking **Allow**. Look for `connected`. Then ask your agent
-to call `XcodeListWindows` and confirm the project path. Each client has its own connection.
+1. Open a project in Xcode. Press **T** on the setup summary to test a fresh connection.
+   Already finished setup? Run `xctower doctor` and follow its **Live Xcode** instruction.
+2. Verify any request before clicking **Allow**. Look for `connected`.
+3. Ask your agent to call `XcodeListWindows` and confirm the project path.
 
 ## 🧭 Quick reference
 
 | I want to… | Run |
 | --- | --- |
 | [Diagnose my setup](docs/troubleshooting.md) | `xctower doctor` |
-| Test a live Xcode connection | `xctower check` |
+| Test Xcode from a [source build](docs/source.md) | `xctower doctor --live` |
 | [Connect one agent](docs/clients.md) | `xctower connect claude` or `xctower connect codex` |
 | [Check Accessibility](docs/xcode-trust.md) | `xctower approver-status` |
 | Return to manual approval | `xctower detach-approver` |

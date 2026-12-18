@@ -3,16 +3,19 @@
 **If a tool call failed mid-action, check the workspace before retrying.** Xcode may have
 acted already. XCTower never replays the request or quits Xcode to recover.
 
-1. Run `xctower doctor`. It checks developer tools, user registrations, duplicate servers,
-   permissions, the helper and saved ownership. It never connects to Xcode or makes repairs.
-   Optional features can stay off. A failed check exits nonzero with guidance.
-2. Open and focus a project in one Xcode instance. Run `xctower check`. It opens a separate
+1. **Check settings** with `xctower doctor`. It checks developer tools, user registrations,
+   duplicate servers, permissions, the helper and saved ownership. It never connects to Xcode
+   or makes repairs. Optional features can stay off.
+2. **Test Xcode** with a project open and focused. Run `xctower doctor --live` for a fresh
    connection without taking the lease. Verify the path before accepting any prompt.
 3. Look for `connected`. Ask your agent to call `XcodeListWindows` and confirm the project
    path. If only the client fails, check [its settings and permissions](clients.md).
 
-The live check allows 60 seconds for launch, queueing, discovery and a workspace reply.
-Cleanup may take slightly longer. A cached tool list cannot pass the check.
+Both commands exit nonzero on failure. The live test allows 60 seconds for launch, queueing,
+discovery and a workspace reply. Cleanup may take slightly longer. A cached tool list cannot pass.
+
+**Using an earlier release?** Follow the **Live Xcode** instruction printed by your installed
+`xctower doctor`. Use `xctower -h` for that version’s recovery command.
 
 ## If a connection is stuck
 
@@ -41,7 +44,7 @@ a prompt is open. Releasing a [project lease](serialize.md) cannot clear it.
 3. **Only after confirming the prompt is gone**, acknowledge the inspection and start a fresh check.
 
    ```sh
-   xctower check --prompt-cleared
+   xctower doctor --live --prompt-cleared
    ```
 
 The command needs the exclusive startup lock. It cannot dismiss a dialog, override a live or
@@ -51,9 +54,9 @@ Wait for a live reply before sending another project action.
 
 ## Private diagnostics
 
-Share the failure summary from `xctower check`. It uses the macOS version, stage, elapsed time
-and a fixed hint. **Keep raw logs private.** Older logs and window dumps may contain paths
-or editor text.
+Share only the failure summary from `xctower doctor --live`. It uses the macOS version, stage,
+elapsed time and a fixed hint. **Keep raw logs private.** Older logs and window dumps may
+contain paths or editor text.
 
 - `~/.xctower/logs/shim.log` records bridge startup and discovery.
 - `~/.xctower/logs/approver.log` records permissions, rejected requests and button presses.

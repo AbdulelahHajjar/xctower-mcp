@@ -94,7 +94,7 @@ struct Installer {
                 try commit(files)
             }
             print("MCP command: \(local.path) serve")
-            print("Open a project and run \(local.path) check to verify Xcode access.")
+            print("Open a project and run \(local.path) doctor --live to verify Xcode access.")
         }
         return attached
     }
