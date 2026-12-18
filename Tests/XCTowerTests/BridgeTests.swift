@@ -177,7 +177,7 @@ struct BridgeTests {
     @Test func reconnectAfterEOFAndDrainFinalReply() async throws {
         let fixture = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/Bridge.swift")
+            .appendingPathComponent("Fixtures/bridge.py")
         let (changes, events) = AsyncStream<Void>.makeStream()
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { events.finish() }
         var availability = changes.makeAsyncIterator()

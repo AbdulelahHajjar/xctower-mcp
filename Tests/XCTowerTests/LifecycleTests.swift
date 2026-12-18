@@ -12,7 +12,7 @@ struct LifecycleTests {
         let turn = try lease.currentTurn()
         let fixture = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/Bridge.swift")
+            .appendingPathComponent("Fixtures/bridge.py")
         let (changes, events) = AsyncStream<String>.makeStream()
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { events.finish() }
         var messages = changes.makeAsyncIterator()
@@ -87,7 +87,7 @@ struct LifecycleTests {
         let project = try home.project("test")
         let fixture = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/Bridge.swift")
+            .appendingPathComponent("Fixtures/bridge.py")
         let (stream, events) = AsyncStream<String>.makeStream()
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { events.finish() }
         var messages = stream.makeAsyncIterator()
