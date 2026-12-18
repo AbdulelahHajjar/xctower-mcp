@@ -53,13 +53,14 @@ extension Installer {
     func inspectApproval() throws -> ApprovalInstallation? {
         let job = try ApprovalJob(home: home, service: service)
         guard try approvalExpected() else { return nil }
-        guard job.registered, job.loaded, job.legacy == false else {
+        if job.redirectsLog { throw Failure(ApprovalStatus.outdated.message) }
+        guard job.registered, job.loaded else {
             throw Failure("Helper not started or needs repair. Run xctower attach-approver.")
         }
         let state = home.appendingPathComponent(".xctower")
         guard let approval = try ApprovalInstallation.load(in: state),
               approval.clientRule(pid: getpid()) != nil,
-              XcodeMCP.loadTrustedPaths(at: state.appendingPathComponent("config.json").path).contains(approval.entry) else {
+              XcodeMCP.loadTrustedPaths(at: state.appendingPathComponent("config.json").path).contains(where: approval.matchesEntry) else {
             throw Failure(ApprovalStatus.untrusted.message)
         }
         let helper = ApprovalInstallation.helper(in: home)

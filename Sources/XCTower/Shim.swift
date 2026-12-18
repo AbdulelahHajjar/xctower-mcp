@@ -20,6 +20,7 @@ final class Shim {
     let directory: URL
     let bridgePath: (pid_t) -> String?
     let emit: @MainActor (String) -> Void
+    private let log: FileHandle?
     private let reporting: Bool
     private var confirmCleared: Bool
     private let debug: Bool
@@ -31,6 +32,7 @@ final class Shim {
         lease: Lease,
         requiresLease: Bool,
         bridgePath: @escaping (pid_t) -> String? = XcodeMCP.bridgePath,
+        log: FileHandle? = nil,
         reporting: Bool = false,
         confirmCleared: Bool = false,
         waitLimit: TimeInterval = 30,
@@ -42,6 +44,7 @@ final class Shim {
         self.requiresLease = requiresLease
         self.bridgePath = bridgePath
         self.emit = emit
+        self.log = log
         self.reporting = reporting
         self.confirmCleared = confirmCleared
         debug = reporting == false && ProcessInfo.processInfo.environment["XCTOWER_DEBUG"] != nil
@@ -98,16 +101,11 @@ final class Shim {
 
     func dlog(_ s: String) { if debug { FileHandle.standardError.write(Data("[shim \(ProcessInfo.processInfo.systemUptime)] \(s)\n".utf8)) } }
 
-    /// Always-on log for failures, in `~/.xctower/logs/shim.log`. Shared by every shim, so each
-    /// line carries the shim's pid; O_APPEND keeps concurrent writers from clobbering each other.
-    var logPath: String { directory.appendingPathComponent("logs/shim.log").path }
     func shimLog(_ s: String) {
         dlog(s)
+        guard let log else { return }
         let line = "[\(ISO8601DateFormatter().string(from: Date()))] [pid \(getpid())] \(s)\n"
-        let fd = open(logPath, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0o644)
-        guard fd >= 0 else { return }
-        defer { close(fd) }
-        _ = line.withCString { write(fd, $0, strlen($0)) }
+        _ = line.withCString { write(log.fileDescriptor, $0, strlen($0)) }
     }
 
     // MARK: agent-facing output
@@ -157,7 +155,7 @@ final class Shim {
             }
         } catch {
             if bridgeReady {
-                shimLog("Bridge write ended: \(error.localizedDescription)")
+                shimLog("Bridge write ended.")
                 stopBridge()
             } else {
                 failStartup("Bridge write ended: \(error.localizedDescription)")
@@ -228,7 +226,7 @@ final class Shim {
                 try data.write(to: catalogURL, options: .atomic)
             }
         } catch {
-            shimLog("Could not save Xcode tool catalog: \(error.localizedDescription)")
+            shimLog("Could not save Xcode tool catalog.")
         }
     }
 
@@ -302,7 +300,7 @@ final class Shim {
         let output = outPipe.fileHandleForReading
         do { try p.run() } catch {
             clearApproval()
-            failStartup("\(bridgePath): \(error)", stage: .bridge)
+            failStartup(ConnectionStage.bridge.advice, stage: .bridge)
             return
         }
         dlog("spawned mcpbridge (gen \(myGen)) for Xcode pid \(pid)")
@@ -354,7 +352,7 @@ final class Shim {
                   let version = result["protocolVersion"] as? String,
                   version.wholeMatch(of: /[0-9]{4}-[0-9]{2}-[0-9]{2}/) != nil,
                   result["capabilities"] is [String: Any] else {
-                rejectHandshake("initialization", msg)
+                rejectHandshake("initialization")
                 return
             }
             initialized = true
@@ -369,7 +367,7 @@ final class Shim {
         if id == discoveryID {
             guard msg["error"] == nil, let result = msg["result"] as? [String: Any],
                   let tools = toolCatalog(result["tools"]) else {
-                rejectHandshake("tool discovery", msg)
+                rejectHandshake("tool discovery")
                 return
             }
             if result["nextCursor"] == nil { rememberCatalog(tools) }
@@ -406,11 +404,10 @@ final class Shim {
         sendAgent(reply)
     }
 
-    func rejectHandshake(_ step: String, _ msg: [String: Any]) {
-        let reason = (msg["error"] as? [String: Any])?["message"] as? String ?? "invalid reply"
-        let failure = "Xcode \(step) failed: \(reason)"
+    private func rejectHandshake(_ step: String) {
+        let failure = "Xcode \(step) failed."
+        shimLog(failure)
         if bridgeExit != nil {
-            shimLog(failure)
             failStartup(ConnectionStage.unresolved.advice, stage: .unresolved)
         } else {
             failStartup(failure)
@@ -419,7 +416,7 @@ final class Shim {
 
     private func clearApproval() {
         do { try trustLock?.finishApproval() }
-        catch { shimLog(error.localizedDescription) }
+        catch { shimLog("Could not clear the approval record.") }
     }
 
     private func failStartup(_ reason: String, stage: ConnectionStage = .failed) {
@@ -427,7 +424,7 @@ final class Shim {
         stopBridge()
         lastSpawnFailure = reason
         failureStage = stage
-        shimLog("Startup failed: \(reason)")
+        shimLog("Startup failed (\(stage.rawValue)). \(stage.advice)")
         resolvePendingToolListsOffline()
         if handoff { connect() }
     }
@@ -452,7 +449,7 @@ final class Shim {
         trustLock?.interruptApproval()
         let wasReady = bridgeReady
         if let input = bridgeStdin, bridgeExit != nil {
-            do { try input.close() } catch { shimLog("Cannot close bridge input: \(error.localizedDescription)") }
+            do { try input.close() } catch { shimLog("Cannot close bridge input.") }
         }
         bridgeStdin = nil
         if let child = bridge, let stopped = bridgeExit, child.isRunning {
@@ -609,7 +606,7 @@ final class Shim {
             return
         }
         guard registered, let install, install.clientRule(pid: getpid()) != nil,
-              XcodeMCP.loadTrustedPaths(at: directory.appendingPathComponent("config.json").path).contains(install.entry)
+              XcodeMCP.loadTrustedPaths(at: directory.appendingPathComponent("config.json").path).contains(where: install.matchesEntry)
         else {
             approvalFailure = .untrusted
             failStartup(ApprovalStatus.untrusted.message, stage: .approver)
@@ -679,7 +676,7 @@ final class Shim {
         guard let msg = decode(line) else { return }
         let id = msg["id"] ?? NSNull()
         let method = msg["method"] as? String
-        dlog("agent → \(method ?? "?") (bridgeReady=\(bridgeReady))")
+        dlog("Agent message (bridgeReady=\(bridgeReady))")
         // A post-disconnect list_changed refresh must never create a cycle of bridge launches.
         if method == "tools/list" && lastSpawnFailure != nil {
             connect()

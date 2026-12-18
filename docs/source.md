@@ -45,7 +45,9 @@ swift setup.swift
 ```
 
 Setup remembers signing, approval and lease preferences. A CLI-only update leaves a matching
-helper running. Reconnect clients and use their new server PIDs.
+helper running. If setup reports a new helper, review the changes and run
+`swift setup.swift --auto-approve` in a terminal. Confirm any extra trusted paths.
+Reconnect clients and use their new server PIDs.
 
 Disabling approval removes its LaunchAgent and keeps the trust list. Revoke Accessibility
 separately in System Settings.

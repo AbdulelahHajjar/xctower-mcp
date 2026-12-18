@@ -12,6 +12,8 @@ for verified requests. It starts when attached and at each login.
 ## Enable the helper
 
 1. Run `xctower attach-approver` or enable Auto Approve in `xctower setup`.
+   If you have extra trusted paths, review every executable. Type `yes` in the terminal
+   or choose **Apply** in the wizard. Piped input can’t confirm extra paths.
    Check the [local signing key](source.md#local-development-signing) if Keychain asks.
 2. In **System Settings → Privacy & Security → Accessibility**, enable only
    `xctower-approver`. In the wizard, **O** opens Settings and **C** copies the path.
@@ -57,9 +59,10 @@ The helper checks the Xcode signature, one unambiguous dialog, a single Allow bu
 live process matching the displayed PID and trusted path. A path cannot identify which client
 started the executable.
 
-- **Trust list** · The helper reads `trustedPaths` in `~/.xctower/config.json` for each
-  candidate. An empty list approves nothing. Editing the file alone triggers no inspection.
-  Custom paths extend approval to every client using those executables.
+- **Trust list** · The helper reads `trustedPaths` in `~/.xctower/config.json` on each
+  request. An empty list approves nothing. Custom executables can get approval without
+  an active XCTower connection. Remove any paths you don’t trust. Canceling attachment
+  leaves a running helper and its existing permissions in place.
 - **Source** · Initial enrollment uses the exact CLI path. Keep it and its directories under
   your control.
 - **Homebrew** · Attachment verifies the installation and signs a copy of the helper from

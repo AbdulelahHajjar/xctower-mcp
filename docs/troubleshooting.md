@@ -52,14 +52,18 @@ Wait for a live reply before sending another project action.
 ## Private diagnostics
 
 Share the failure summary from `xctower check`. It uses the macOS version, stage, elapsed time
-and a fixed hint. **Keep raw logs and window dumps private.** They may contain paths or editor text.
+and a fixed hint. **Keep raw logs private.** Older logs and window dumps may contain paths
+or editor text.
 
 - `~/.xctower/logs/shim.log` records bridge startup and discovery.
 - `~/.xctower/logs/approver.log` records permissions, rejected requests and button presses.
   After `Scheduling one retry`, look for `Observing Xcode` or `Blocked:`.
-- To inspect accessible windows once without clicking anything, run
+- To compare accessible and visible window counts without reading editor text, run
   `"$HOME/Library/Application Support/XCTower/xctower-approver" dump`.
-  An incomplete window list can hide a prompt even when the service is running.
+  [Update the helper](xcode-trust.md#update-or-remove-the-helper) first if you use an older version.
+
+XCTower restricts its log directory and files to your account. If it can’t secure a log,
+check ownership and permissions under `~/.xctower`. Use regular files without links.
 
 ## Startup lock
 

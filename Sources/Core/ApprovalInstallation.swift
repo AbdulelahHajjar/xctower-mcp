@@ -6,7 +6,7 @@ import Security
 package struct ApprovalInstallation: Codable, Equatable, Sendable {
     package static let label = "io.github.sevenbitstools.xctower.approver"
     package static let identifier = "io.github.sevenbitstools.xctower"
-    package static let revision = 3
+    package static let revision = 4
 
     package let entry: String
     package let cellar: String?
@@ -46,6 +46,10 @@ package struct ApprovalInstallation: Codable, Equatable, Sendable {
         defer { free(resolved) }
         guard let name = String(validatingCString: resolved) else { return nil }
         return URL(fileURLWithPath: name)
+    }
+
+    package func matchesEntry(_ path: String) -> Bool {
+        entry.utf8.elementsEqual(path.utf8)
     }
 
     package func target() -> String? {

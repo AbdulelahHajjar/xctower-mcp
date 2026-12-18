@@ -1,4 +1,5 @@
 import ApplicationServices
+import Foundation
 import Testing
 @testable import Approver
 
@@ -7,6 +8,19 @@ struct ApprovalSessionTests {
     private let window = AXUIElementCreateApplication(getpid())
     private let button = AXUIElementCreateSystemWide()
     private let path = "/test/bin/client"
+
+    @Test func privateErrorDetailsStayOutOfDiagnostics() {
+        var session = ApprovalSession()
+        let result = session.decide(
+            [dialog()],
+            trusted: [path],
+            executable: { _ in path },
+            press: { _ in
+                throw NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "private path"])
+            }
+        )
+        #expect(result == .blocked("Cannot verify approval state. Inspect the Xcode prompt."))
+    }
 
     @Test func ambiguitySuspendsApprovalWithoutForgettingAnAttempt() {
         var session = ApprovalSession()

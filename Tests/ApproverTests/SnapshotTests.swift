@@ -3,6 +3,10 @@ import Testing
 @testable import Approver
 
 struct SnapshotTests {
+    @Test func diagnosticsOnlyDescribeWindowCounts() {
+        #expect(XcodeLook.summary(accessible: 0, visible: 3) == "Xcode windows · Accessibility 0 · On screen 3")
+    }
+
     @Test func aVanishingWindowGetsOneFreshSnapshotWithoutAnotherEvent() throws {
         var reads = 0
         let result = try XcodeLook.snapshot {

@@ -65,6 +65,6 @@ Failed subscriptions log elapsed time. Debug mode also times successful ones.
    per prompt and a live listing. A slow first-attempt success doesn’t exercise the retry.
 
 Include OS and Xcode versions, event order and the last successful step when reporting a miss.
-Remove project details and keep raw dumps local.
+Remove project details and keep raw logs local.
 
 [Troubleshooting](troubleshooting.md) · [Measured results](reliability.md) · [Back to XCTower](../README.md)

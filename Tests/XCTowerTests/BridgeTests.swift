@@ -59,7 +59,7 @@ struct BridgeTests {
         shim.handleBridgeLine(#"{"id":1,"error":{"message":"denied"}}"#, myGen: 0)
         #expect(shim.initialized == false)
         #expect(shim.bridgeReady == false)
-        #expect(shim.lastSpawnFailure?.contains("denied") == true)
+        #expect(shim.lastSpawnFailure == "Xcode initialization failed.")
         #expect(responses.lines.isEmpty)
     }
 
@@ -90,7 +90,7 @@ struct BridgeTests {
         shim.handleBridgeLine(#"{"id":2,"error":{"message":"no workspace"}}"#, myGen: 0)
         #expect(shim.bridgeReady == false)
         #expect(responses.lines.isEmpty)
-        #expect(shim.lastSpawnFailure?.contains("no workspace") == true)
+        #expect(shim.lastSpawnFailure == "Xcode tool discovery failed.")
     }
 
     @Test func discoveryAndColdStart() throws {

@@ -61,7 +61,7 @@ private extension Wizard {
                 let lease = serialize == state.lease ? nil : serialize
                 let step = "XCTower    \(page + 1) / \(last + 1)"
                 if page == last {
-                    let review = state.review(edits, approval: change, lease: lease)
+                    let review = try state.review(edits, approval: change, lease: lease)
                     if review.isEmpty == false {
                         terminal.show("Review your changes    \(last + 1) / \(last + 1)", review, "Esc Back    Q Cancel    Enter Apply")
                         switch try terminal.key() {

@@ -10,8 +10,8 @@ enum SetupCopy {
             "🔐 Requires Accessibility",
             "A helper starts when you apply this change and at each login.",
             "It listens for Xcode window events and clicks Allow only for",
-            "verified Xcode requests from a trusted copy of XCTower.",
-            "Any client using it qualifies. macOS grants broader control",
+            "verified Xcode requests from trusted executables.",
+            "Any client using them qualifies. macOS grants broader control",
             "than the helper uses.", "",
             "Only grant access if you’re comfortable. XCTower is open source.",
             "You can review the code first and enable this later.", ""

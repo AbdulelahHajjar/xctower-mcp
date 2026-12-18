@@ -70,6 +70,9 @@ final class ConnectionTests {
             process.executableURL = executable
             process.arguments = ["serve"]
             process.environment = ["HOME": home.path, "CFFIXED_USER_HOME": home.path]
+            guard fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1) == 0 else {
+                throw Failure("Cannot configure the test server pipe.")
+            }
             process.standardInput = input
             process.standardOutput = output
             process.terminationHandler = { [stopped] _ in stopped.signal() }

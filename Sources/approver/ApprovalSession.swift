@@ -45,8 +45,10 @@ struct ApprovalSession {
         let result: AXError
         do {
             result = try press(button)
-        } catch {
+        } catch let error as XcodeLook.Error {
             return .blocked(error.localizedDescription)
+        } catch {
+            return .blocked("Cannot verify approval state. Inspect the Xcode prompt.")
         }
         switch result {
         case .success: return .pressed(pid)

@@ -12,7 +12,11 @@ extension Wizard {
         }
         if let approval {
             try terminal.work(approval ? "Preparing the helper… Check for a Keychain prompt." : "Removing the helper…") {
-                let installer = Installer(home: home, report: { _ in })
+                let installer = Installer(
+                    home: home,
+                    report: { _ in },
+                    confirmTrust: { try $0.requireMatch(state.trust) }
+                )
                 try installer.configure(approval: approval)
                 guard try (installer.inspectApproval() != nil) == approval else { throw UserFile.changed }
             }

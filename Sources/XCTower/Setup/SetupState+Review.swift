@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Review
 
 extension SetupState {
-    func review(_ edits: [ClientConnection], approval: Bool?, lease: Bool?) -> [String] {
+    func review(_ edits: [ClientConnection], approval: Bool?, lease: Bool?) throws -> [String] {
         var lines: [String] = []
         for row in edits {
             lines.append("\(row.title) · \(row.action.rawValue) in user settings")
@@ -12,11 +12,11 @@ extension SetupState {
         }
         if let approval {
             if approval {
-                lines += ["🪄 XCTower Auto Approve · Enable for this account",
-                          "All clients using these paths share automatic approval,",
-                          "including after updates. The helper is signed locally.",
+                try trust.validate()
+                lines.append("🪄 XCTower Auto Approve · Enable for this account")
+                lines += trust.review
+                lines += ["The helper is signed locally.",
                           "macOS may ask for Keychain and Accessibility access."]
-                lines += trusted.map { "  " + $0 }
             } else {
                 lines += ["Turn off Auto Approve and remove the helper.",
                           "Revoke Accessibility separately in System Settings."]

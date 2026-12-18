@@ -15,6 +15,7 @@ struct Installer {
         try Signing.sign(file, selection: selection, identifier: ApprovalInstallation.label, installed: installed)
     }
     var report: (String) -> Void = { print($0) }
+    var confirmTrust: (ApprovalTrust) throws -> Void = { try $0.confirm() }
     private let files = FileManager.default
     private var state: URL { home.appendingPathComponent(".xctower") }
     private var local: URL { home.appendingPathComponent("bin/xctower") }
@@ -61,9 +62,10 @@ struct Installer {
             let enabled = approve ?? present
             attached = enabled
             try stageLease(lease, in: files)
-            if enabled, let enrollment, enrollment.entry != local.path {
+            if enabled, let enrollment, enrollment.matchesEntry(local.path) == false {
                 throw Failure("A different installation is enrolled. Detach its helper before switching to source.")
             }
+            let reviewed = enabled ? try reviewTrust(for: local.path) : nil
             let selection = building ? try Signing.signingSelection(home: home, selfSign: selfSign) : nil
             try files.copy(input, to: local) { staged in
                 if let selection {
@@ -85,6 +87,7 @@ struct Installer {
                     cellar: nil,
                     companion: companion,
                     changes: files,
+                    reviewed: reviewed,
                     explicit: approve == true
                 )
             } else {
@@ -126,7 +129,7 @@ struct Installer {
 private extension Installer {
     func locked(approvalFiles: Bool = true, _ operation: () throws -> Void) throws {
         let folders = [
-            state.appendingPathComponent("libexec"), state.appendingPathComponent("logs"),
+            state.appendingPathComponent("libexec"),
             home.appendingPathComponent("Library"),
             home.appendingPathComponent("Library/LaunchAgents"), home.appendingPathComponent("Library/Application Support"),
             ApprovalInstallation.helper(in: home).deletingLastPathComponent()
@@ -163,14 +166,35 @@ private extension Installer {
         }
     }
 
+    func reviewTrust(for entry: String) throws -> UserFile {
+        let snapshot = try UserFile(config)
+        let paths: [String]
+        if let data = snapshot.bytes {
+            guard let settings = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let saved = settings["trustedPaths"] as? [String] else {
+                throw Failure("Invalid trustedPaths in ~/.xctower/config.json.")
+            }
+            paths = saved
+        } else {
+            paths = [entry]
+        }
+        let trust = ApprovalTrust(entry: entry, paths: paths)
+        try trust.validate()
+        try confirmTrust(trust)
+        try snapshot.revalidate()
+        return snapshot
+    }
+
     func applyApproval(
         _ enabled: Bool,
         entry: URL,
         cellar: String?,
         companion: URL,
         changes: InstallTransaction,
+        reviewed: UserFile? = nil,
         explicit: Bool = true
     ) throws {
+        let approvalReview = try reviewed ?? (enabled ? reviewTrust(for: entry.path) : nil)
         let job = try ApprovalJob(home: home, service: service)
         if enabled == false && job.loaded {
             try job.unload(using: service, expected: job.legacy ? [local.path, "approve"] : job.arguments)
@@ -180,11 +204,11 @@ private extension Installer {
         }
         let helper = ApprovalInstallation.helper(in: home)
         let exists = try InstallTransaction.inode(helper) != nil
-        let configured = try InstallTransaction.inode(config) != nil
-        if job.registered && configured == false && enabled { throw Failure("Restore the missing trust settings first.") }
+        let snapshot = try approvalReview ?? UserFile(config)
+        if job.registered && snapshot.bytes == nil && enabled { throw Failure("Restore the missing trust settings first.") }
         var settings: [String: Any] = ["trustedPaths": [entry.path]]
-        if configured {
-            guard let json = try JSONSerialization.jsonObject(with: Data(contentsOf: config)) as? [String: Any],
+        if let data = snapshot.bytes {
+            guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   json["trustedPaths"] is [String] else { throw Failure("Invalid trustedPaths in \(config.path).") }
             settings = json
         }
@@ -197,10 +221,10 @@ private extension Installer {
         }
         var replace = false
         if enabled {
-            guard previous == nil || (previous?.entry == entry.path && previous?.cellar == cellar),
-                  (settings["trustedPaths"] as? [String])?.contains(entry.path) == true else {
+            guard previous == nil || (previous?.matchesEntry(entry.path) == true && previous?.cellar == cellar) else {
                 throw Failure("This installation is not enrolled. Check trustedPaths and detach the previous installation first.")
             }
+            try PrivateLog.approver.open(in: state).close()
             try verify(companion, ApprovalInstallation.label)
             guard try revision(companion) == ApprovalInstallation.revision else {
                 throw Failure("The helper payload and CLI do not match. Reinstall XCTower.")
@@ -236,19 +260,18 @@ private extension Installer {
                     }
                 }
             }
-            if job.registered == false || job.legacy { try changes.write(job.plist, to: job.agent) }
-            try files.createDirectory(at: state.appendingPathComponent("logs"), withIntermediateDirectories: true)
+            if job.registered == false || job.redirectsLog { try changes.write(job.plist, to: job.agent) }
         } else {
             if exists { try changes.write(nil, to: helper) }
             if settings.removeValue(forKey: "approval") != nil {
                 try changes.write(try JSONSerialization.data(withJSONObject: settings, options: [.sortedKeys]), to: config)
             }
         }
-        let unload = enabled && job.loaded && (replace || job.legacy)
+        let unload = enabled && job.loaded && (replace || job.redirectsLog)
         let load = enabled && (job.loaded == false || unload)
         if changes.isEmpty == false || unload || load {
             if enabled {
-                try switchService(job, unload: unload, load: load, changes: changes)
+                try switchService(job, unload: unload, load: load, changes: changes, snapshot: snapshot)
             } else {
                 try commit(changes)
             }
@@ -264,7 +287,8 @@ private extension Installer {
         _ job: ApprovalJob,
         unload: Bool,
         load: Bool,
-        changes: InstallTransaction
+        changes: InstallTransaction,
+        snapshot: UserFile
     ) throws {
         let fd = open(
             state.appendingPathComponent("trust.lock").path,
@@ -281,10 +305,12 @@ private extension Installer {
             throw Failure("Resolve the outstanding Xcode approval before updating the helper.")
         }
         defer { flock(fd, LOCK_UN) }
+        try snapshot.revalidate()
         if unload {
             try job.unload(using: service, expected: job.legacy ? [local.path, "approve"] : job.arguments)
         }
         do {
+            if unload { try snapshot.revalidate() }
             try changes.apply()
             if load { try job.load(using: service, expected: job.arguments) }
         } catch {

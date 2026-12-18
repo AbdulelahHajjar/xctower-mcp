@@ -1,5 +1,6 @@
 """Exercise the installed CLI in an isolated pseudo-terminal, never a live account."""
 import fcntl
+import json
 import os
 from pathlib import Path
 import pty
@@ -40,6 +41,8 @@ def run(home, steps, args=("setup",), term="xterm-256color", expected=0):
                         raise RuntimeError((prompt, task.poll(), output[-1500:]))
                     continue
                 output += os.read(master, 8192)
+            if callable(key):
+                key = key()
             if isinstance(key, tuple):
                 resize(*key)
                 task.send_signal(signal.SIGWINCH)
@@ -88,6 +91,38 @@ with tempfile.TemporaryDirectory(prefix="xctower-test-") as directory:
     assert not marker.exists()
     assert not (home / "Library/LaunchAgents").exists()
     print("Terminal setup, resize, cancellation, restoration and Serialize round trip passed.")
+
+    settings = home / ".xctower/config.json"
+    entry = str(home / "bin/xctower")
+    extra = "/custom executable"
+    original = json.dumps({"trustedPaths": [entry, extra]})
+    settings.write_text(original)
+    run(home, [("Connect manually", b"\r"), ("Enable Auto Approve", b" \r"),
+               ("parallel", b"\r"), (extra, b"q")])
+    assert settings.read_text() == original
+    attach = ("attach-approver",)
+    run(home, [(extra, b"\r"), ("Approval settings unchanged", b"")], attach, expected=1)
+    assert settings.read_text() == original
+    blocked = subprocess.run(
+        [entry, *attach],
+        env=dict(HOME=str(home), CFFIXED_USER_HOME=str(home)),
+        input=b"yes\n",
+        capture_output=True,
+        timeout=5,
+    )
+    assert blocked.returncode == 1 and b"require review" in blocked.stderr
+    assert extra.encode() not in blocked.stderr + blocked.stdout
+
+    def change_trust():
+        settings.write_text(json.dumps({"trustedPaths": [entry, "/changed"]}))
+        return b"yes\r"
+
+    run(home, [("Type yes", change_trust), ("Settings changed", b"")], attach, expected=1)
+    assert "/changed" in settings.read_text()
+    assert not (home / "Library/LaunchAgents").exists()
+    assert not (home / ".xctower/signing-identity").exists()
+    settings.unlink()
+    print("Extra trust review, cancellation, redirected input and concurrent edit passed.")
 
     for client in ["codex", "claude"]:
         tool = shutil.which(client)

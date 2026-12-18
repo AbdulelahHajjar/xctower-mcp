@@ -8,6 +8,10 @@ struct XcodeLook {
     let onScreen: [CGWindowID]
     var blind: Bool { windows.isEmpty && onScreen.isEmpty == false }
 
+    static func summary(accessible: Int, visible: Int) -> String {
+        "Xcode windows · Accessibility \(accessible) · On screen \(visible)"
+    }
+
     init(pid: pid_t) throws {
         let app = AXUIElementCreateApplication(pid)
         guard let list = try Self.read(app, kAXWindowsAttribute) as? [AXUIElement] else {

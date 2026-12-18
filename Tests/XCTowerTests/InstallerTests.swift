@@ -78,7 +78,7 @@ struct InstallerTests {
         let current = try Data(contentsOf: agent)
         var custom = try #require(try PropertyListSerialization.propertyList(from: current, format: nil) as? [String: Any])
         #expect(custom["Label"] as? String == "io.github.sevenbitstools.xctower.approver")
-        #expect(custom["StandardErrorPath"] as? String == home.url.appendingPathComponent(".xctower/logs/approver.log").path)
+        #expect(custom["StandardErrorPath"] == nil)
         custom["ProgramArguments"] = [cli.path, "serve"]
         let modified = try PropertyListSerialization.data(fromPropertyList: custom, format: .xml, options: 0)
         try modified.write(to: agent)
@@ -106,7 +106,7 @@ struct InstallerTests {
         let state = home.url.appendingPathComponent(".xctower")
         var current: [String]? = [cli.path, "approve"]
         var calls: [String] = []
-        let installer = try fixture(
+        var installer = try fixture(
             service: { args in
                 if args[0] == "print" { return current }
                 calls.append(args[0])
@@ -128,6 +128,9 @@ struct InstallerTests {
         let config = state.appendingPathComponent("config.json")
         let settings: [String: Any] = ["trustedPaths": [cli.path, "/other"], "extra": true]
         try JSONSerialization.data(withJSONObject: settings).write(to: config)
+        installer.confirmTrust = { trust in
+            #expect(trust.paths == [cli.path, "/other"])
+        }
         try installer.install([])
         try installer.install([])
         #expect(calls == ["bootout", "bootstrap"])
@@ -135,6 +138,107 @@ struct InstallerTests {
         #expect(XcodeMCP.loadTrustedPaths(at: config.path) == [cli.path, "/other"])
         let data = try Data(contentsOf: config)
         #expect((try JSONSerialization.jsonObject(with: data) as? [String: Any])?["extra"] as? Bool == true)
+    }
+
+    @Test func previousLogRedirectMigratesOnceAndRejectsOtherDestinations() throws {
+        var current: [String]?
+        var calls = [String]()
+        var installer = try fixture(
+            service: { args in
+                if args[0] == "print" { return current }
+                calls.append(args[0])
+                current = args[0] == "bootstrap" ? try arguments(at: args[2]) : nil
+                return nil
+            },
+            verify: { _, _ in }
+        )
+        try installer.install(["--auto-approve"])
+        installer.source = home.url.appendingPathComponent("bin")
+        let plist = ApprovalInstallation.agent(in: home.url)
+        let original = try Data(contentsOf: plist)
+        var fields = try #require(try PropertyListSerialization.propertyList(from: original, format: nil) as? [String: Any])
+        func setLog(_ path: String) throws {
+            fields["StandardErrorPath"] = path
+            try PropertyListSerialization.data(fromPropertyList: fields, format: .xml, options: 0).write(to: plist)
+        }
+        calls.removeAll()
+        try setLog("/tmp/other")
+        #expect(throws: Failure.self) { try installer.configure(approval: true) }
+        #expect(calls.isEmpty)
+        try setLog(home.url.appendingPathComponent(".xctower/logs/approver.log").path)
+        try installer.configure(approval: true)
+        try installer.configure(approval: true)
+        #expect(try Data(contentsOf: plist) == original)
+        #expect(calls == ["bootout", "bootstrap"])
+    }
+
+    @Test func extraTrustRequiresReviewBeforeSigningOrStarting() throws {
+        var current: [String]?
+        var installer = try fixture(
+            service: { args in
+                if args[0] == "print" { return current }
+                current = args[0] == "bootstrap" ? try arguments(at: args[2]) : nil
+                return nil
+            },
+            verify: { _, _ in }
+        )
+        try installer.install([])
+        installer.source = home.url.appendingPathComponent("bin")
+        let config = home.url.appendingPathComponent(".xctower/config.json")
+        let entry = installer.source.appendingPathComponent("xctower").path
+        let accepted = ApprovalTrust(entry: entry, paths: [entry, "/custom tool"])
+        let original = try JSONEncoder().encode(["trustedPaths": accepted.paths])
+        try original.write(to: config)
+        var signed = false
+        installer.signHelper = { _, _, _ in signed = true }
+        var reviews = 0
+        installer.confirmTrust = { trust in
+            reviews += 1
+            #expect(trust.review.contains { $0.contains("/custom tool") })
+            #expect(trust.review.contains { $0.contains("without") })
+            throw Failure("Declined")
+        }
+        #expect(throws: Failure.self) { try installer.configure(approval: true) }
+        #expect(reviews == 1)
+        #expect(try Data(contentsOf: config) == original)
+        let changed = try JSONEncoder().encode(["trustedPaths": [entry, "/unreviewed"]])
+        installer.confirmTrust = { _ in try changed.write(to: config) }
+        #expect(throws: Failure.self) { try installer.configure(approval: true) }
+        installer.confirmTrust = { try $0.requireMatch(accepted) }
+        #expect(throws: Failure.self) { try installer.configure(approval: true) }
+        #expect(try Data(contentsOf: config) == changed)
+        #expect(signed == false)
+        #expect(current == nil)
+        try original.write(to: config)
+        installer.signHelper = { _, _, _ in try changed.write(to: config) }
+        #expect(throws: Failure.self) { try installer.configure(approval: true) }
+        #expect(try Data(contentsOf: config) == changed)
+        #expect(try InstallTransaction.inode(ApprovalInstallation.helper(in: home.url)) == nil)
+        #expect(current == nil)
+        installer.signHelper = { _, _, _ in signed = true }
+        try original.write(to: config)
+        try installer.configure(approval: true)
+        #expect(signed)
+        #expect(current == command)
+        #expect(XcodeMCP.loadTrustedPaths(at: config.path) == accepted.paths)
+        installer.confirmTrust = { _ in throw Failure("Declined") }
+        #expect(throws: Failure.self) { try installer.configure(approval: true) }
+        #expect(current == command)
+        try installer.configure(approval: false)
+        #expect(current == nil)
+    }
+
+    @Test func trustCannotHideAPathOrSubstituteEquivalentUnicode() throws {
+        let entry = "/bin/xctower"
+        let original = ApprovalTrust(entry: entry, paths: [entry, "/caf\u{e9}"])
+        let changed = ApprovalTrust(entry: entry, paths: [entry, "/cafe\u{301}"])
+        #expect(throws: Failure.self) { try changed.requireMatch(original) }
+        let installation = ApprovalInstallation(entry: "/caf\u{e9}", cellar: nil, signer: "")
+        #expect(installation.matchesEntry("/cafe\u{301}") == false)
+        for invalid in ["relative", "/two\nlines", "/hide\u{1b}[2J", "/a\u{202e}b"] {
+            let trust = ApprovalTrust(entry: entry, paths: [entry, invalid])
+            #expect(throws: Failure.self) { try trust.validate() }
+        }
     }
 
     @Test func attachAndDetachAreIndependentOfTheLeaseAndKey() throws {
@@ -157,6 +261,12 @@ struct InstallerTests {
         #expect(inode != nil)
         try installer.configure(approval: true)
         #expect(try InstallTransaction.inode(helper) == inode)
+        let logs = home.url.appendingPathComponent(".xctower/logs")
+        try FileManager.default.removeItem(at: logs)
+        try FileManager.default.createSymbolicLink(at: logs, withDestinationURL: home.url)
+        #expect(throws: (any Error).self) { try installer.configure(approval: true) }
+        #expect(try InstallTransaction.inode(home.url.appendingPathComponent("approver.log")) == nil)
+        #expect(current == command)
         try FileManager.default.removeItem(at: home.url.appendingPathComponent(".xctower/signing-identity"))
         try FileManager.default.removeItem(at: home.url.appendingPathComponent(".xctower/libexec/xctower-approver"))
         try installer.configure(approval: false)

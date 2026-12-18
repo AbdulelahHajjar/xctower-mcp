@@ -119,11 +119,9 @@ struct XCTower {
         case "serve", "check":
             let confirm = command == "check" && args == ["--prompt-cleared"]
             guard args.isEmpty || confirm else { throw Failure(usage) }
+            let log: FileHandle
             do {
-                try FileManager.default.createDirectory(
-                    at: directory.appendingPathComponent("logs"),
-                    withIntermediateDirectories: true
-                )
+                log = try PrivateLog.shim.open(in: directory)
             } catch {
                 guard command == "check" else { throw error }
                 throw Failure("Cannot prepare local state. Check access to XCTower’s settings and logs directories.")
@@ -133,6 +131,7 @@ struct XCTower {
                 directory: directory,
                 lease: Lease(directory: leases, pid: getpid()),
                 requiresLease: FileManager.default.fileExists(atPath: directory.appendingPathComponent("lease-required").path),
+                log: log,
                 reporting: check != nil,
                 confirmCleared: confirm,
                 emit: check?.receive ?? Shim.writeLine

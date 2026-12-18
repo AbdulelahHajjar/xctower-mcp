@@ -8,7 +8,7 @@ struct SetupState: Sendable {
     let issues: [String]
     let approval: Bool
     let lease: Bool
-    let trusted: [String]
+    let trust: ApprovalTrust
 
     init(home: URL, only: CodingClient? = nil) throws {
         self.home = home
@@ -31,8 +31,9 @@ struct SetupState: Sendable {
         approval = only == nil ? try installer.approvalExpected() : false
         lease = only == nil ? try installer.leaseEnabled() : false
         let config = home.appendingPathComponent(".xctower/config.json")
-        trusted = only == nil && FileManager.default.fileExists(atPath: config.path)
+        let paths = only == nil && FileManager.default.fileExists(atPath: config.path)
             ? XcodeMCP.loadTrustedPaths(at: config.path) : [location.entry]
+        trust = ApprovalTrust(entry: location.entry, paths: paths)
     }
 
     static func lease(home: URL) -> Lease {
@@ -68,9 +69,7 @@ struct SetupState: Sendable {
                 let config = home.appendingPathComponent(".xctower/config.json")
                 let paths = FileManager.default.fileExists(atPath: config.path)
                     ? XcodeMCP.loadTrustedPaths(at: config.path) : [location.entry]
-                guard trusted == paths, paths.contains(location.entry) else {
-                    throw Failure("Trusted paths changed or exclude this installation. Check ~/.xctower/config.json.")
-                }
+                try trust.requireMatch(ApprovalTrust(entry: location.entry, paths: paths))
             }
         }
     }

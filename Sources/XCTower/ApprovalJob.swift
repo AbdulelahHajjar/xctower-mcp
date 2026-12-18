@@ -8,6 +8,7 @@ struct ApprovalJob {
     let loaded: Bool
     let registered: Bool
     let legacy: Bool
+    let redirectsLog: Bool
     let plist: Data
 
     init(home: URL, service: ([String]) throws -> [String]?) throws {
@@ -23,14 +24,17 @@ struct ApprovalJob {
             "EnvironmentVariables": ["HOME": home.path, "CFFIXED_USER_HOME": home.path],
             "RunAtLoad": true,
             "KeepAlive": true,
-            "ThrottleInterval": 5,
-            "StandardErrorPath": home.appendingPathComponent(".xctower/logs/approver.log").path
+            "ThrottleInterval": 5
         ]
         plist = try PropertyListSerialization.data(fromPropertyList: fields, format: .xml, options: 0)
         registered = try InstallTransaction.inode(agent) != nil
         if registered {
             let data = try Data(contentsOf: agent)
             let existing = try PropertyListSerialization.propertyList(from: data, format: nil) as? NSDictionary
+            redirectsLog = existing != fields as NSDictionary
+            if redirectsLog {
+                fields["StandardErrorPath"] = home.appendingPathComponent(".xctower/logs/approver.log").path
+            }
             legacy = existing != fields as NSDictionary
             if legacy {
                 fields.removeValue(forKey: "MachServices")
@@ -42,6 +46,7 @@ struct ApprovalJob {
             }
         } else {
             legacy = false
+            redirectsLog = false
         }
         if let current = try service(["print", job]) {
             guard registered, current == (legacy ? previous : arguments) else {

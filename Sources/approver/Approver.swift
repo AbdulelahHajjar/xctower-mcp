@@ -1,10 +1,12 @@
 @preconcurrency import ApplicationServices
 import Core
 import Foundation
+import Synchronization
 
 @MainActor
 package final class Approver {
     package static let revision = ApprovalInstallation.revision
+    nonisolated private static let logFile = Mutex<FileHandle?>(nil)
     private var peer: ApprovalPeer?
     private var owner: ApprovalOwner?
     private var waiting: ((ApprovalStatus) -> Void)?
@@ -25,6 +27,9 @@ package final class Approver {
             try setTimeout()
             try dump()
             return
+        }
+        try logFile.withLock { output in
+            output = try PrivateLog.approver.open(in: URL(fileURLWithPath: XcodeMCP.stateDir))
         }
         log("xctower-approver starting")
         let approver = Approver()
@@ -64,7 +69,7 @@ package final class Approver {
         guard request.isActive(in: directory),
               let install = try? ApprovalInstallation.load(in: directory),
               install.clientRule(pid: sender.pid) != nil,
-              XcodeMCP.loadTrustedPaths().contains(install.entry) else { return reply(.untrusted) }
+              XcodeMCP.loadTrustedPaths().contains(where: install.matchesEntry) else { return reply(.untrusted) }
         guard XcodeMCP.runningXcodePIDs() == [xcode], XcodeMCP.isXcode(xcode) else {
             return reply(.observing)
         }
@@ -196,7 +201,7 @@ private extension Approver {
                 return
             } catch {
                 self?.pendingRetry = nil
-                self?.blocked(error.localizedDescription)
+                self?.blocked("Cannot schedule the observer retry.")
                 return
             }
             guard let self, Task.isCancelled == false else { return }
@@ -242,7 +247,7 @@ private extension Approver {
                     return .blocked("Cannot verify the enrolled installation.")
                 }
                 let paths = XcodeMCP.loadTrustedPaths()
-                let trusted = paths.map { $0 == install.entry ? targetPath : $0 }
+                let trusted = paths.map { install.matchesEntry($0) ? targetPath : $0 }
                 let owner = self.owner
                 let peer = self.peer
                 return session.decide(
@@ -259,7 +264,8 @@ private extension Approver {
                               let displayed = XcodeMCP.approvedPath(in: fresh.texts, trusted: trusted),
                               displayed.utf8.elementsEqual(client.utf8),
                               try ApprovalInstallation.load(in: directory) == install,
-                              paths == XcodeMCP.loadTrustedPaths(), install.target() == targetPath,
+                              paths.elementsEqual(XcodeMCP.loadTrustedPaths(), by: { $0.utf8.elementsEqual($1.utf8) }),
+                              install.target()?.utf8.elementsEqual(targetPath.utf8) == true,
                               AXIsProcessTrusted(), XcodeMCP.runningXcodePIDs() == [pid], XcodeMCP.isXcode(pid) else {
                             throw XcodeLook.Error("The approval target changed.")
                         }
@@ -267,7 +273,7 @@ private extension Approver {
                         if install.isManaged(client, pid: requester) {
                             guard let owner, let peer, peer.isConnected,
                                   peer.pid == requester, owner.xcode == pid, owner.requester == requester,
-                                  paths.contains(install.entry), install.clientRule(pid: requester) != nil,
+                                  paths.contains(where: install.matchesEntry), install.clientRule(pid: requester) != nil,
                                   owner.isActive(in: directory) else {
                                 throw XcodeLook.Error("No matching active XCTower startup. Check for a stale prompt.")
                             }
@@ -294,7 +300,7 @@ private extension Approver {
                 break
             }
         } catch {
-            blocked(error.localizedDescription)
+            blocked((error as? XcodeLook.Error)?.errorDescription ?? "Cannot inspect the approval settings.")
             _ = checkAccess()
         }
     }
@@ -310,30 +316,21 @@ private extension Approver {
 extension Approver {
     nonisolated static func log(_ message: String) {
         let uptime = ProcessInfo.processInfo.systemUptime
-        FileHandle.standardError.write(Data("[\(Date().ISO8601Format())] [\(uptime)] \(message)\n".utf8))
+        let line = "[\(Date().ISO8601Format())] [\(uptime)] \(message)\n"
+        logFile.withLock { output in
+            try? output?.write(contentsOf: Data(line.utf8))
+        }
     }
 
-    /// Explicit read-only diagnostic. Window contents can contain private project text.
+    /// The diagnostic never traverses editor content or requests titles and values.
     private static func dump() throws {
         guard AXIsProcessTrusted() else { throw XcodeLook.Error("Accessibility NOT granted to xctower-approver.") }
         let pids = XcodeMCP.runningXcodePIDs()
         guard pids.isEmpty == false else { throw XcodeLook.Error("Xcode not running.") }
         for pid in pids {
-            guard XcodeMCP.isXcode(pid) else { throw XcodeLook.Error("Cannot verify Xcode pid \(pid).") }
+            guard XcodeMCP.isXcode(pid) else { throw XcodeLook.Error("Cannot verify Xcode.") }
             let look = try XcodeLook(pid: pid)
-            print("Xcode pid \(pid), visible windows \(look.onScreen), blind: \(look.blind)")
-            for (index, window) in look.windows.enumerated() {
-                let elements = try XcodeLook.elements(in: window, limit: 100_000)
-                print("Window \(index), elements: \(elements.count)")
-                for element in elements {
-                    let title = try XcodeLook.title(element)
-                    let value = try XcodeLook.value(element)
-                    let role = try XcodeLook.role(element)
-                    if role.contains("Button") || title != nil || value != nil {
-                        print("  [\(role)] title=\(title ?? "<nil>") value=\(value ?? "<nil>")")
-                    }
-                }
-            }
+            print(XcodeLook.summary(accessible: look.windows.count, visible: look.onScreen.count))
         }
     }
 }
