@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/xctower.png" width="128" height="128" alt="XCTower control tower with a glowing terminal prompt">
+  <img src="docs/assets/xctower.png" width="128" height="128" alt="XCTower control tower with a glowing terminal prompt and white sparkles on blue">
 </p>
 
 # XCTower
