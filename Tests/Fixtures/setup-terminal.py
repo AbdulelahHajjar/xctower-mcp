@@ -1,0 +1,115 @@
+"""Exercise the installed CLI in an isolated pseudo-terminal, never a live account."""
+import fcntl
+import os
+from pathlib import Path
+import pty
+import select
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+import tempfile
+import termios
+import time
+
+binary = Path(sys.argv[1]).resolve()
+
+
+def run(home, steps, args=("setup",), term="xterm-256color", expected=0):
+    master, slave = pty.openpty()
+    env = dict(HOME=str(home), CFFIXED_USER_HOME=str(home), TERM=term,
+               PATH=str(home / "bin") + ":/usr/bin:/bin", LANG="en_US.UTF-8",
+               NO_COLOR="1", CODEX_HOME=str(home / ".codex"), CLAUDE_CONFIG_DIR=str(home))
+    saved = termios.tcgetattr(slave)
+
+    def resize(rows, columns):
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
+
+    resize(24, 80)
+    task = subprocess.Popen([str(home / "bin/xctower"), *args], cwd=home, env=env,
+                            stdin=slave, stdout=slave, stderr=slave)
+    try:
+        for prompt, key in steps:
+            output = b""
+            deadline = time.monotonic() + 15
+            while prompt.encode() not in output:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not select.select([master], [], [], min(remaining, 1))[0]:
+                    if remaining <= 0 or task.poll() is not None:
+                        raise RuntimeError((prompt, task.poll(), output[-1500:]))
+                    continue
+                output += os.read(master, 8192)
+            if isinstance(key, tuple):
+                resize(*key)
+                task.send_signal(signal.SIGWINCH)
+            elif isinstance(key, int):
+                task.send_signal(key)
+            else:
+                os.write(master, key)
+        end = time.monotonic()+4
+        while task.poll() is None and time.monotonic()<end:
+            if select.select([master], [], [], 0.1)[0]: output += os.read(master, 8192)
+        if task.poll() is None: raise RuntimeError(("still running",output[-1200:]))
+        assert task.wait(timeout=2) == expected, task.returncode
+        restored = termios.tcgetattr(slave)
+        # The kernel sets PENDIN while reprocessing queued input on a mode change.
+        restored[3] &= ~termios.PENDIN
+        assert restored == saved, (saved, restored)
+    finally:
+        if task.poll() is None:
+            task.kill()
+            task.wait()
+        os.close(master)
+        os.close(slave)
+
+
+with tempfile.TemporaryDirectory(prefix="xctower-test-") as directory:
+    home = Path(directory).resolve()
+    (home / "bin").mkdir()
+    shutil.copy2(binary, home / "bin/xctower")
+    run(home, [("interactive terminal", b"")], term="dumb", expected=1)
+    run(home, [("interactive terminal", b"")], term="xctower-unknown-term", expected=1)
+    run(home, [("Connect manually", b"q")], term="screen-256color")
+    run(home, [("Connect manually", signal.SIGINT)], expected=1)
+    run(home, [("Connect manually", (7, 25)), ("Enlarge", (24, 80)), ("Connect manually", b"q")])
+    run(home, [("Connect manually", b"\r"), ("Enable Auto Approve", b"\r"),
+               ("parallel", b"\r"), ("No changes", b"\r")])
+    assert not (home / ".xctower").exists()
+    run(home, [("Connect manually", b"\r"), ("Enable Auto Approve", b"\r"),
+               ("parallel", b" \r"), ("Enter Apply", b"\r"), ("Summary", b"\r")])
+    marker = home / ".xctower/lease-required"
+    assert marker.is_file()
+    run(home, [("Connect manually", b"\r"), ("Enable Auto Approve", b"\r"),
+               ("Turn off Serialize", b" \r"), ("Enter Apply", b"q")])
+    assert marker.is_file()
+    run(home, [("Connect manually", b"\r"), ("Enable Auto Approve", b"\r"),
+               ("Turn off Serialize", b" \r"), ("Enter Apply", b"\r"), ("Summary", b"\r")])
+    assert not marker.exists()
+    assert not (home / "Library/LaunchAgents").exists()
+    print("Terminal setup, resize, cancellation, restoration and Serialize round trip passed.")
+
+    for client in ["codex", "claude"]:
+        tool = shutil.which(client)
+        if not tool:
+            continue
+        # Use the real CLI in a disposable home with no other tools on PATH.
+        local = home / "bin" / client
+        shutil.copy2(Path(tool).resolve(), local)
+        args = ("connect", client)
+        settings = home / (".codex/config.toml" if client == "codex" else ".claude.json")
+        run(home, [("Add Xcode connection", b" \r"), ("Enter Apply", b"q")], args)
+        assert not settings.exists()
+        run(home, [("Add Xcode connection", b" \r"), ("Enter Apply", b"\r")], args)
+        saved = settings.read_bytes()
+        assert b"serve" in saved
+        run(home, [("Already using XCTower", b"\r")], args)
+        assert settings.read_bytes() == saved
+        settings.write_text("[mcp_servers.xcode]\ncommand='other'\n" if client == "codex"
+                            else '{"mcpServers":{"xcode":{"command":"other"}}}')
+        conflict = settings.read_bytes()
+        run(home, [("occupied name", b"\r")], args, expected=1)
+        assert settings.read_bytes() == conflict
+        settings.unlink()
+        local.unlink()
+        print(client, "standalone cancellation, install, repeated setup and conflict passed.")

@@ -1,0 +1,117 @@
+name: Swift
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify helper changes have a new revision
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n "$BASE" && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+            git fetch --no-tags --depth=1 origin "$BASE"
+            Scripts/check-helper-revision.sh "$BASE"
+          fi
+      - name: Verify support for synchronous service removal
+        run: launchctl help bootout 2>&1 | tr -d '\000' | grep -F -- '--wait'
+      - run: swift test
+      - run: swift test -c release
+      - name: Verify the universal release payload without publishing
+        run: Scripts/stage-release.sh --verify
+      - name: Check a repeat installation
+        run: |
+          export HOME="$(mktemp -d)"
+          export CFFIXED_USER_HOME="$HOME"
+          swift setup.swift --help | grep -F -- '--self-sign'
+          if swift setup.swift --self-sign --lease --no-lease; then
+            echo "Setup accepted conflicting options"
+            exit 1
+          fi
+          test ! -e "$HOME/.xctower"
+          swift setup.swift
+          "$HOME/bin/xctower" -h | grep -F "doctor"
+          "$HOME/bin/xctower" help | grep -F "connect claude"
+          if "$HOME/bin/xctower" setup </dev/null; then
+            echo "Setup accepted redirected input"
+            exit 1
+          fi
+          python3 Tests/Fixtures/setup-terminal.py "$HOME/bin/xctower"
+          test ! -e "$HOME/.xctower/signing-identity"
+          test ! -e "$HOME/.xctower/lease-required"
+          test ! -e "$HOME/Library/LaunchAgents/io.github.sevenbitstools.xctower.approver.plist"
+          swift setup.swift --lease
+          swift setup.swift
+          test -f "$HOME/.xctower/lease-required"
+          test "$(ls -A "$HOME/bin")" = "xctower"
+          "$HOME/bin/xctower" --help | grep -F "attach-approver"
+          "$HOME/bin/xctower" --help | grep -F "detach-approver"
+          test -x "$HOME/.xctower/libexec/xctower-approver"
+          "$HOME/bin/xctower" setup --no-lease
+          test ! -e "$HOME/.xctower/lease-required"
+          "$HOME/bin/xctower" setup --lease
+          "$HOME/bin/xctower" --help | grep -F "Verify a live workspace reply"
+          "$HOME/bin/xctower" status
+          codesign -dv "$HOME/bin/xctower" 2>&1 | grep -F 'Signature=adhoc'
+          mkdir "$HOME/private-name"
+          touch "$HOME/private-name/.xctower"
+          invalid="$HOME/private-name"
+          if output=$(HOME="$invalid" CFFIXED_USER_HOME="$invalid" \
+            XCTOWER_DEBUG=1 "$HOME/bin/xctower" check 2>&1); then
+            echo "Check accepted an unusable state directory"
+            exit 1
+          fi
+          if [[ "$output" != "Cannot prepare local state."* || "$output" == *"private-name"* ]]; then
+            echo "Unexpected or unsafe check output"
+            exit 1
+          fi
+          missing=0000000000000000000000000000000000000000
+          cp "$HOME/bin/xctower" "$HOME/installed"
+          for identity in - "$missing" local:- "local:$missing"; do
+            echo "$identity" > "$HOME/.xctower/signing-identity"
+            for flag in "" "--self-sign"; do
+              if swift setup.swift $flag --no-lease; then
+                echo "Setup accepted an invalid or unavailable signing identity"
+                exit 1
+              fi
+              test "$(cat "$HOME/.xctower/signing-identity")" = "$identity"
+              test -f "$HOME/.xctower/lease-required"
+              cmp "$HOME/bin/xctower" "$HOME/installed"
+            done
+          done
+      - name: Create and reuse a local signing identity
+        run: |
+          export HOME="$(cd "$(mktemp -d)" && pwd -P)"
+          export CFFIXED_USER_HOME="$HOME"
+          mkdir -p "$HOME/Library/Keychains"
+          keychain="$HOME/xctower-test.keychain-db"
+          password="$(openssl rand -hex 24)"
+          security create-keychain -p "$password" "$keychain"
+          trap 'security delete-keychain "$keychain"' EXIT
+          ln -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+          security unlock-keychain -p "$password" "$keychain"
+
+          swift setup.swift --self-sign
+          test ! -e "$HOME/.xctower/lease-required"
+          test ! -e "$HOME/Library/LaunchAgents/io.github.sevenbitstools.xctower.approver.plist"
+          preference="$HOME/.xctower/signing-identity"
+          grep -Eq '^local:[[:xdigit:]]{40}$' "$preference"
+          fingerprint="$(cut -d: -f2 "$preference")"
+          security find-identity -p codesigning "$keychain" | grep -F "$fingerprint"
+          requirement="identifier \"io.github.sevenbitstools.xctower\" and anchor = H\"$fingerprint\" and certificate leaf = H\"$fingerprint\""
+          codesign --verify --strict "-R=$requirement" "$HOME/bin/xctower"
+          swift setup.swift --self-sign --lease
+          swift setup.swift
+          test -f "$HOME/.xctower/lease-required"
+          test ! -e "$HOME/Library/LaunchAgents/io.github.sevenbitstools.xctower.approver.plist"
+          test "$(cat "$preference")" = "local:$fingerprint"
+          codesign --verify --strict "-R=$requirement" "$HOME/bin/xctower"
+          rm "$preference"
+          if swift setup.swift --self-sign; then
+            echo "Setup chose an existing key by name or created a duplicate"
+            exit 1
+          fi
+          test ! -e "$preference"
