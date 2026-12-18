@@ -8,10 +8,8 @@ Keep Claude Code and Codex connected to Xcode MCP across project switches and Xc
 
 [Install](#install-with-homebrew) · [Connect an agent](docs/clients.md) · [Troubleshoot](docs/troubleshooting.md) · [Test results](docs/reliability.md)
 
-**30-second demo** · [Download MP4 (2 MB)](https://github.com/AbdulelahHajjar/xctower-mcp/releases/download/v0.1.0/XCTower-demo.mp4)
-
-Claude Code and Codex start before Xcode. Five projects open, Auto Approve handles
-the prompts and both agents name all five without a manual reconnect.
+**30-second demo** · Claude Code and Codex start before Xcode. Five projects open,
+Auto Approve handles the prompts and both agents name all five without a manual reconnect.
 
 https://github.com/user-attachments/assets/ace6027b-a69f-4a53-ad6c-7c3b6104431b
 
