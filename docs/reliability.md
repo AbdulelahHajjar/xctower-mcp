@@ -15,6 +15,10 @@ still need coverage. [See open checks](../todo.md).
   disabled entries, edited, missing or read-only files and rollback.
 - Terminal tests covered two terminal descriptions, resizing, interruption, plain output,
   quitting, repeat setup, Serialize toggles and input restoration. The wizard uses system ncurses.
+- The 0.1.0 upgrade from Homebrew preview 8 passed the formula tests in a separate prefix.
+  Claude Code 2.1.352 and Codex 0.177.4 passed connection setup, cancellation, repeat setup
+  and name conflicts in disposable homes. These checks used the installed CLIs without signing
+  in to new chat sessions.
 - Simulated helper responses covered missing, granted, revoked, timed-out and unreachable
   permission states. Registration alone doesn’t establish an interactive agent’s behavior.
 

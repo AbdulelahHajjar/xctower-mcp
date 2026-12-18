@@ -93,9 +93,16 @@ with tempfile.TemporaryDirectory(prefix="xctower-test-") as directory:
         tool = shutil.which(client)
         if not tool:
             continue
-        # Use the real CLI in a disposable home with no other tools on PATH.
+        # Bundled CLIs need their signed Info.plist and resources to launch on macOS.
         local = home / "bin" / client
-        shutil.copy2(Path(tool).resolve(), local)
+        executable = Path(tool).resolve()
+        bundle = next((parent for parent in executable.parents if parent.suffix == ".app"), None)
+        if bundle and executable.parent == bundle / "Contents/MacOS":
+            copy = home / ".local" / bundle.name
+            shutil.copytree(bundle, copy, symlinks=True)
+            local.symlink_to(copy / executable.relative_to(bundle))
+        else:
+            shutil.copy2(executable, local)
         args = ("connect", client)
         settings = home / (".codex/config.toml" if client == "codex" else ".claude.json")
         run(home, [("Add Xcode connection", b" \r"), ("Enter Apply", b"q")], args)
