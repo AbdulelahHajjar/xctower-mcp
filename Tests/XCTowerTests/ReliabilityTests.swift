@@ -213,7 +213,7 @@ struct ReliabilityTests {
         let home = try TestHome()
         let fixture = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/Rejected.swift")
+            .appendingPathComponent("Fixtures/rejected.sh")
         let (outcomes, events) = AsyncStream<String>.makeStream()
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { events.finish() }
         defer { events.finish() }
