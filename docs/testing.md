@@ -26,6 +26,23 @@ the installed Claude Code and Codex executables in temporary homes.
 python3 Tests/Fixtures/setup-terminal.py ~/bin/xctower
 ```
 
+## Check a fresh login
+
+Use a separate macOS account with no existing XCTower settings or grants. Record the Mac,
+macOS, Xcode, both client versions and install method. Use disposable projects only.
+
+1. Follow the [first install](../README.md#install-with-homebrew). Connect both clients.
+   Keep manual approval and parallel sessions. Check that `xctower doctor` finds both.
+2. Start new Claude Code and Codex sessions with Xcode closed. Open one project, verify each
+   prompt and ask both agents to list windows. Record any manual reconnect or client approval.
+3. [Enable Auto Approve](xcode-trust.md#enable-the-helper). Confirm Accessibility is required
+   and the helper reports ready after you grant it. Reconnect and check for a live reply.
+4. [Enable Serialize](serialize.md). Have each session read a unique file in its own project.
+   Record any Automation prompt and check the lease is free after both sessions release it.
+5. Log out and back in. Check the helper, upgrade and repeat both connections and the handoff.
+   Record any new grants. [Remove the helper](xcode-trust.md#update-or-remove-the-helper)
+   and revoke its grant before removing the CLI.
+
 ## Live trials
 
 **Use a test account and disposable projects.** Start with one full Xcode, external access

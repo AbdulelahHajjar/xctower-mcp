@@ -8,9 +8,10 @@ hardware and launcher for each new run. Keep project paths out of shared reports
 - [x] Choose XCTower, the `xctower` command and the `xctower-mcp` repository.
 - [x] Add the icon and [30-second cold-start demo](README.md) to the README.
 - [x] Adopt the [MIT license](LICENSE) and a GitHub no-reply address.
-- [x] Create the private [SevenBits formula tap](https://github.com/SevenBitsTools/homebrew-tap).
+- [x] Create the [SevenBits Homebrew tap](https://github.com/SevenBitsTools/homebrew-tap).
 - [x] Test the formula, an upgrade, cleanup, a locally signed helper and live handoff in a separate prefix.
-- [ ] Repeat setup from a fresh login with interactive Claude Code and Codex. Verify both grants and reconnects after upgrading.
+- [ ] Run the [fresh login check](docs/testing.md#check-a-fresh-login) with interactive Claude Code and Codex, then repeat after upgrading.
+- [ ] Get an independent review of helper enrollment, prompt matching, local signing and updates.
 - [ ] Start both agents with Xcode closed. Try empty, stale and current catalogs on each supported OS and Xcode version. Verify a protected call after opening a project.
 - [ ] Capture a two-project switch and reconnection after an Xcode restart for a follow-up demo.
 

@@ -13,8 +13,8 @@ enum SetupCopy {
             "verified Xcode requests from a trusted copy of XCTower.",
             "Any client using it qualifies. macOS grants broader control",
             "than the helper uses.", "",
-            "Only grant access if you’re comfortable. XCTower is in private",
-            "preview. You can review the code first and enable this later.", ""
+            "Only grant access if you’re comfortable. XCTower is open source.",
+            "You can review the code first and enable this later.", ""
         ]
         if let repair { lines.append("! " + repair) }
         let enable = repair != nil ? "Repair Auto Approve" : attached ? "Keep enabled" : "Enable Auto Approve"

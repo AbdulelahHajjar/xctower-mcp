@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/xctower.png" width="128" height="128" alt="XCTower logo">
+  <img src="docs/assets/xctower.png" width="128" height="128" alt="XCTower control tower with a glowing terminal prompt">
 </p>
 
 # XCTower
@@ -21,8 +21,9 @@ https://github.com/user-attachments/assets/ace6027b-a69f-4a53-ad6c-7c3b6104431b
 - 🩺 **[Doctor](docs/troubleshooting.md)** finds duplicate servers, missing permissions and setup issues.
 
 > [!IMPORTANT]
-> **Experimental preview.** Auto Approve and Serialize are optional. The helper recognizes
-> English Xcode prompts only. [See tested configurations](docs/reliability.md).
+> **Source preview.** Homebrew builds XCTower on your Mac. Auto Approve and Serialize
+> are off by default. The helper recognizes English Xcode prompts only.
+> [See tested configurations](docs/reliability.md).
 
 ## Install with Homebrew
 
@@ -31,11 +32,11 @@ https://github.com/user-attachments/assets/ace6027b-a69f-4a53-ad6c-7c3b6104431b
 - macOS 26 or later and full Xcode 26.3 or later with Swift 6.2+ and `mcpbridge`.
 - In **Xcode → Settings → Intelligence**, enable
   [Allow External Agents to Use Xcode Tools](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode).
-- Git read access to this repository and the [SevenBits tap](https://github.com/SevenBitsTools/homebrew-tap) during private preview.
 
 ### Set up your first session
 
-Review the formula if Homebrew asks for trust. Prefer to build locally? [Install from source](docs/source.md).
+Review the [Homebrew formula](https://github.com/SevenBitsTools/homebrew-tap/blob/main/Formula/xctower.rb)
+before installing. Prefer to skip Homebrew? [Use the source installer](docs/source.md).
 
 ```sh
 brew install sevenbitstools/tap/xctower
@@ -87,6 +88,7 @@ to call `XcodeListWindows` and confirm the project path. Each client has its own
 - [Manual client settings](docs/clients.md#manual-configuration) · [Codex permissions](docs/clients.md#codex-permissions)
 - [Local signing](docs/source.md#local-development-signing) · [How reconnects work](docs/events.md)
 - [Run the tests](docs/testing.md) · [Release checklist](todo.md)
+- [Contribute](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)
 
 ## License
 
