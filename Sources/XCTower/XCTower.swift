@@ -30,8 +30,7 @@ struct XCTower {
     Get started
       setup                      Connect agents and choose optional features
       connect claude | codex     Add, switch or repair one user-level connection
-      doctor                     Check settings and permissions without connecting to Xcode
-      doctor --live              Verify a live workspace reply (Xcode may ask for approval)
+      doctor                     Check local installation, settings and startup state
       -h, --help, help           Show this help
 
     🪄 XCTower Auto Approve
@@ -49,9 +48,9 @@ struct XCTower {
 
     MCP server
       serve                      Start the Xcode MCP server on stdio
+      prompt-cleared             Resume connections after you dismiss a stale Xcode prompt
 
     Run xctower setup to begin. Reconnect clients after a change.
-    Use doctor --live --prompt-cleared only after inspecting Xcode and dismissing a stale prompt.
     """
 
     @MainActor
@@ -89,13 +88,15 @@ struct XCTower {
                 }
             }
         case "doctor":
-            if args.isEmpty {
-                var doctor = Doctor(home: home)
-                if doctor.run() == false { exit(1) }
+            guard args.isEmpty else { throw Failure(usage) }
+            var doctor = Doctor(home: home)
+            if doctor.run() == false { exit(1) }
+        case "prompt-cleared":
+            guard args.isEmpty else { throw Failure(usage) }
+            if try StartupRecord.confirmCleared(directory) {
+                print("Interrupted approval cleared. Waiting clients can reconnect.")
             } else {
-                let cleared = args == ["--live", "--prompt-cleared"]
-                guard args == ["--live"] || cleared else { throw Failure(usage) }
-                print(try ConnectionCheck().run(home: home, promptCleared: cleared))
+                print("No interrupted approval to clear.")
             }
         case "connect":
             guard args.count == 1, let client = CodingClient(rawValue: args[0]) else { throw Failure(usage) }

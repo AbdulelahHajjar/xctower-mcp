@@ -4,22 +4,16 @@ import Foundation
 /// Only one mcpbridge may be waiting for Xcode's trust decision across all clients.
 @MainActor
 final class TrustLock {
-    private let directory: URL
     private var descriptor: Int32
     private var watcher: DispatchSourceFileSystemObject?
     private var completion: ((Result<Void, Failure>) -> Void)?
     private var registered = false
-    private let wait: Bool
     private(set) var owner: ApprovalOwner?
-    private(set) var busy = false
 
     init(
         directory: URL,
-        wait: Bool = true,
         completion: @escaping (Result<Void, Failure>) -> Void
     ) throws {
-        self.directory = directory
-        self.wait = wait
         let path = directory.appendingPathComponent("trust.lock").path
         let fd = open(path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
         guard fd >= 0 else {
@@ -65,10 +59,8 @@ final class TrustLock {
         source.activate()
     }
 
-    /// Access only under the exclusive lock. A marker survives a crash even though the
-    /// kernel releases the flock. A PID here can only block a new request, never authorize one.
-    func pendingXcode(confirmedXcode: pid_t? = nil) throws -> pid_t? {
-        try StartupRecord.pending(descriptor: descriptor, directory: directory, confirmedXcode: confirmedXcode)
+    func pendingApproval() throws -> StartupRecord? {
+        try StartupRecord.pending(descriptor: descriptor)
     }
 
     func beginApproval(for pid: pid_t) throws {
@@ -122,9 +114,7 @@ private extension TrustLock {
         } else if flock(descriptor, LOCK_EX | LOCK_NB) == 0 {
             result = .success(())
         } else if errno == EWOULDBLOCK {
-            guard wait == false else { return }
-            busy = true
-            result = .failure(Failure("Another client is starting. Wait for its Xcode connection first."))
+            return
         } else {
             result = .failure(Failure("Cannot acquire the trust lock: \(String(cString: strerror(errno)))"))
         }

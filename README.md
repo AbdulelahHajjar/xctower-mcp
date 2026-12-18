@@ -18,7 +18,7 @@ https://github.com/user-attachments/assets/ace6027b-a69f-4a53-ad6c-7c3b6104431b
 - 🔌 **Start with Xcode closed.** Open a project when you’re ready. XCTower connects for you.
 - 🪄 **[Auto Approve](docs/xcode-trust.md)** handles verified Xcode access prompts while you’re away.
 - 🚦 **[Serialize](docs/serialize.md)** lets sessions take turns in Xcode while you keep editing code.
-- 🩺 **[Doctor](docs/troubleshooting.md)** finds duplicate servers, missing permissions and setup issues.
+- 🩺 **[Doctor](docs/troubleshooting.md)** checks local settings for duplicate servers and blocked connections.
 
 > [!IMPORTANT]
 > **Source preview.** Homebrew builds XCTower on your Mac. Auto Approve and Serialize
@@ -53,17 +53,14 @@ Every client using a trusted installation shares approval, including after updat
 
 ### Check your connection
 
-1. Open a project in Xcode. Press **T** on the setup summary to test a fresh connection.
-   Already finished setup? Run `xctower doctor` and follow its **Live Xcode** instruction.
-2. Verify any request before clicking **Allow**. Look for `connected`.
-3. Ask your agent to call `XcodeListWindows` and confirm the project path.
+1. Open a project in Xcode. Check the requesting app and path before clicking **Allow**.
+2. Ask your agent to call `XcodeListWindows` and confirm the project path.
 
 ## 🧭 Quick reference
 
 | I want to… | Run |
 | --- | --- |
-| [Diagnose my setup](docs/troubleshooting.md) | `xctower doctor` |
-| Test Xcode from a [source build](docs/source.md) | `xctower doctor --live` |
+| [Check local settings](docs/troubleshooting.md) | `xctower doctor` |
 | [Connect one agent](docs/clients.md) | `xctower connect claude` or `xctower connect codex` |
 | [Check Accessibility](docs/xcode-trust.md) | `xctower approver-status` |
 | Return to manual approval | `xctower detach-approver` |

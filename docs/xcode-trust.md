@@ -25,8 +25,8 @@ for verified requests. It starts when attached and at each login.
 
 3. Wait for the helper to confirm access. The wizard waits up to five minutes.
    If the standalone command exited with a permission warning, rerun it.
-4. Run `xctower approver-status`, then [test a live connection](troubleshooting.md) with a project open.
-   A connection that required no prompt tests connectivity only.
+4. Run `xctower approver-status` to confirm the helper has access. Reconnect your agent and
+   [check the project path](clients.md#review-the-changes). Xcode may already trust this client.
 
 **Access takes effect immediately.** A running helper can approve requests as soon as you grant
 permission. On the wizard’s permission screen, **Q** leaves the helper installed and skips the
@@ -51,7 +51,7 @@ If an old copy comes first on `PATH`, select the Homebrew installation explicitl
 ```
 
 Migrating from the combined CLI? Finish old MCP connections, grant the separate helper access,
-verify a live connection and revoke the old CLI’s grant.
+check the connection in your agent and revoke the old CLI’s grant.
 
 ## What gets approved
 

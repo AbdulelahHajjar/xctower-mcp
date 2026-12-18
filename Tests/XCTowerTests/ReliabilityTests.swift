@@ -5,40 +5,6 @@ import Testing
 
 @MainActor
 struct ReliabilityTests {
-    private let listing = #"{"id":"check","result":{"structuredContent":{"message":"* tabIdentifier: tab, workspacePath: /private/Secret.xcodeproj\n"}}}"#
-
-    @Test func aWorkspaceRequiresARealSuccessfulListing() throws {
-        let valid = try #require(decode(listing))
-        #expect(ConnectionCheck.hasWorkspace(valid))
-        let errors = [
-            #"{"result":{"tools":[{"name":"XcodeListWindows"}]}}"#,
-            #"{"result":{"content":[{"text":"opened"}]}}"#,
-            #"{"result":{"structuredContent":{"message":"There are no open windows."}}}"#,
-            #"{"result":{"structuredContent":{"message":"* tabIdentifier: tab, workspacePath: relative"}}}"#,
-            listing.replacingOccurrences(of: #""result":{"#, with: #""result":{"isError":true,"#),
-            listing.replacingOccurrences(of: #""result":{"#, with: #""error":{},"result":{"#)
-        ]
-        for line in errors {
-            let reply = try #require(decode(line))
-            #expect(ConnectionCheck.hasWorkspace(reply) == false)
-        }
-    }
-
-    @Test func supportOutputNeverEchoesAnUntrustedReply() {
-        let check = ConnectionCheck()
-        check.receive(#"{"method":"notifications/tools/list_changed"}"#)
-        check.receive(#"{"id":"other","result":{"message":"Secret"}}"#)
-        check.receive(#"{"id":"check","method":"tools/call","params":{}}"#)
-        #expect(check.answer == nil)
-        check.receive(#"{"id":"check","error":{"message":"Secret /Users/example/Project.xcodeproj"}}"#)
-        check.receive(listing)
-        #expect(check.answer == .invalid)
-        #expect(check.answer?.advice.contains("Secret") == false)
-        let timeout = ConnectionCheck()
-        timeout.receive(#"{"id":"check","error":{"data":{"state":"timeout"}}}"#)
-        #expect(timeout.answer == .listing)
-    }
-
     @Test func aBurstOfCancelledReadsCannotCompleteLaterRequests() throws {
         let home = try TestHome()
         var replies = [String]()
@@ -132,7 +98,7 @@ struct ReliabilityTests {
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { events.finish() }
         defer { events.finish() }
         var results = outcomes.makeAsyncIterator()
-        func client(_ name: String, confirm: Bool = false) -> Shim {
+        func client(_ name: String) -> Shim {
             Shim(
                 directory: home.url,
                 lease: home.lease(),
@@ -141,7 +107,6 @@ struct ReliabilityTests {
                     events.yield("launch " + name)
                     return "/bin/cat"
                 },
-                confirmCleared: confirm,
                 emit: { line in
                     if decode(line)?["id"] as? Int == 7 { events.yield("blocked " + name) }
                 }
@@ -150,8 +115,7 @@ struct ReliabilityTests {
         let first = client("owner")
         let queued = client("queued")
         let fresh = client("fresh")
-        let cleared = client("cleared", confirm: true)
-        defer { first.stopBridge(); queued.stopBridge(); fresh.stopBridge(); cleared.stopBridge() }
+        defer { first.stopBridge(); queued.stopBridge(); fresh.stopBridge() }
         let ready = XcodeLifecycle.Event.changed(.ready(getpid(), generation: 1))
         first.receive(ready)
         try #require(await results.next() == "launch owner")
@@ -169,9 +133,11 @@ struct ReliabilityTests {
         try #require(await results.next() == "blocked fresh")
         #expect(fresh.connectionStage == .unresolved)
         #expect(queued.bridge == nil && fresh.bridge == nil)
-        cleared.receive(ready)
-        try #require(await results.next() == "launch cleared")
-        #expect(cleared.bridge != nil)
+        let observer = try queued.observePromptRecovery()
+        defer { withExtendedLifetime(observer) {} }
+        try #require(try StartupRecord.confirmCleared(home.url, isCurrentXcode: { $0 == getpid() }))
+        try #require(await results.next() == "launch queued")
+        #expect(queued.bridge != nil && fresh.bridge == nil)
     }
 
     @Test func aBusyProjectMutexCannotLoseALiveListingOrReuseAStaleOne() throws {

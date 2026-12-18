@@ -3,19 +3,14 @@
 **If a tool call failed mid-action, check the workspace before retrying.** Xcode may have
 acted already. XCTower never replays the request or quits Xcode to recover.
 
-1. **Check settings** with `xctower doctor`. It checks developer tools, user registrations,
-   duplicate servers, permissions, the helper and saved ownership. It never connects to Xcode
-   or makes repairs. Optional features can stay off.
-2. **Test Xcode** with a project open and focused. Run `xctower doctor --live` for a fresh
-   connection without taking the lease. Verify the path before accepting any prompt.
-3. Look for `connected`. Ask your agent to call `XcodeListWindows` and confirm the project
-   path. If only the client fails, check [its settings and permissions](clients.md).
-
-Both commands exit nonzero on failure. The live test allows 60 seconds for launch, queueing,
-discovery and a workspace reply. Cleanup may take slightly longer. A cached tool list cannot pass.
-
-**Using an earlier release?** Follow the **Live Xcode** instruction printed by your installed
-`xctower doctor`. Use `xctower -h` for that version’s recovery command.
+1. **Run `xctower doctor`** to check local installation, developer tools, agent settings,
+   helper registration, leases and pending approvals. It exits nonzero on errors. It never
+   connects to Xcode, asks for permissions or changes your settings.
+2. **Using Auto Approve?** Run `xctower approver-status` to check the running helper and
+   [Accessibility access](xcode-trust.md).
+3. **Check the connection in your agent.** Open a project in Xcode, verify any access request
+   and ask the agent to call `XcodeListWindows`. Confirm the project path. Agents can cache
+   tool names even when Xcode is closed. [Check client permissions](clients.md#codex-permissions).
 
 ## If a connection is stuck
 
@@ -30,7 +25,6 @@ discovery and a workspace reply. Cleanup may take slightly longer. A cached tool
 | `local` | Check access to `~/.xctower` and its logs. |
 | `bridge` | Use full Apple Xcode with `mcpbridge`. |
 | `failed`, `disconnected` | Check Xcode, external access and `shim.log`. Reconnect the affected client after fixing the cause. |
-| `listing`, `invalid` | Focus a project and inspect the live listing. A response in an unknown format fails verification. |
 
 ## Stale prompts
 
@@ -41,22 +35,23 @@ a prompt is open. Releasing a [project lease](serialize.md) cannot clear it.
    reconnecting **its MCP connection**.
 2. Inspect Xcode and decline any expired request. If you cannot confirm all prompts are gone,
    leave the connection blocked. Avoid restarting the helper or deleting lock files.
-3. **Only after confirming the prompt is gone**, acknowledge the inspection and start a fresh check.
+3. **Only after confirming the prompt is gone**, allow waiting clients to retry. Check
+   `xctower -h` for the recovery command if you’re using an earlier release.
 
    ```sh
-   xctower doctor --live --prompt-cleared
+   xctower prompt-cleared
    ```
 
-The command needs the exclusive startup lock. It cannot dismiss a dialog, override a live or
-inconsistent requester, clear an uncertain press or accept an unknown record format.
+This clears the interrupted startup record under an exclusive lock. It cannot dismiss a dialog
+or clear an uncertain press. Waiting clients may trigger a new Xcode prompt when they retry.
 If a [press was interrupted](xcode-trust.md#what-gets-approved), inspect Xcode yourself.
 Wait for a live reply before sending another project action.
 
 ## Private diagnostics
 
-Share only the failure summary from `xctower doctor --live`. It uses the macOS version, stage,
-elapsed time and a fixed hint. **Keep raw logs private.** Older logs and window dumps may
-contain paths or editor text.
+Share the failed check or connection stage and a short description of what happened.
+Remove personal paths and client settings first. **Keep raw logs private.** Older logs and
+window dumps may contain paths or editor text.
 
 - `~/.xctower/logs/shim.log` records bridge startup and discovery.
 - `~/.xctower/logs/approver.log` records permissions, rejected requests and button presses.

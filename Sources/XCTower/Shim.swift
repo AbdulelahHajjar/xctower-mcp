@@ -21,27 +21,18 @@ final class Shim {
     let bridgePath: (pid_t) -> String?
     let emit: @MainActor (String) -> Void
     private let log: FileHandle?
-    private let reporting: Bool
-    private var confirmCleared: Bool
     private let debug: Bool
     private let waitLimit: TimeInterval
     private let readLimit: TimeInterval
 
-    convenience init(
-        home: URL,
-        confirmCleared: Bool = false,
-        report: (@MainActor (String) -> Void)? = nil
-    ) throws {
+    convenience init(home: URL) throws {
         let directory = home.appendingPathComponent(".xctower")
         let log = try PrivateLog.shim.open(in: directory)
         self.init(
             directory: directory,
             lease: SetupState.lease(home: home),
             requiresLease: FileManager.default.fileExists(atPath: directory.appendingPathComponent("lease-required").path),
-            log: log,
-            reporting: report != nil,
-            confirmCleared: confirmCleared,
-            emit: report ?? Shim.writeLine
+            log: log
         )
     }
 
@@ -51,8 +42,6 @@ final class Shim {
         requiresLease: Bool,
         bridgePath: @escaping (pid_t) -> String? = XcodeMCP.bridgePath,
         log: FileHandle? = nil,
-        reporting: Bool = false,
-        confirmCleared: Bool = false,
         waitLimit: TimeInterval = 30,
         readLimit: TimeInterval = 60,
         emit: @escaping @MainActor (String) -> Void = Shim.writeLine
@@ -63,9 +52,7 @@ final class Shim {
         self.bridgePath = bridgePath
         self.emit = emit
         self.log = log
-        self.reporting = reporting
-        self.confirmCleared = confirmCleared
-        debug = reporting == false && ProcessInfo.processInfo.environment["XCTOWER_DEBUG"] != nil
+        debug = ProcessInfo.processInfo.environment["XCTOWER_DEBUG"] != nil
         self.waitLimit = waitLimit
         self.readLimit = readLimit
     }
@@ -82,8 +69,6 @@ final class Shim {
     private var state: XcodeLifecycle.State = .closed
     private var trustLock: TrustLock?
     private var helper: ApprovalConnection?
-    private(set) var approvalReport = ""
-    private(set) var approvalFailure: ApprovalStatus?
     var activeApproval: ApprovalOwner? { trustLock?.owner }
     private var handoffDuringStartup = false
     private var waitDiagnostic: DispatchSourceTimer?
@@ -110,7 +95,6 @@ final class Shim {
         case .launching: return .launching
         case .ready:
             if lastSpawnFailure != nil { return failureStage }
-            if bridgeReady { return .listing }
             if helper != nil && bridge == nil { return .approver }
             if bridge != nil { return initialized ? .discovering : .initializing }
             return trustLock == nil ? .disconnected : .queued
@@ -187,7 +171,7 @@ final class Shim {
             let params = msg["params"] as? [String: Any]
             let windows = method == "tools/call" && params?["name"] as? String == "XcodeListWindows"
             if windows || method == "tools/list" { boundRead(nextID) }
-            if windows, requiresLease, reporting == false {
+            if windows, requiresLease {
                 listedTurn = nil
                 windowRequests.removeAll()
                 windowRequests[nextID] = try? lease.listingTurn()
@@ -392,10 +376,7 @@ final class Shim {
             discoveryID = nil
             if let owner = activeApproval, helper != nil {
                 do {
-                    let pressed = try owner.finishPress(in: directory)
-                    approvalReport = pressed ? " The helper attempted Allow for this request." :
-                        " No automatic press was recorded for this request."
-                    if let approvalFailure { approvalReport += " " + approvalFailure.message }
+                    _ = try owner.finishPress(in: directory)
                 } catch {
                     failStartup("Cannot reconcile the pending Allow action.", stage: .local)
                     return
@@ -512,7 +493,7 @@ final class Shim {
             overdue = true
             let message = "Xcode connection blocked (\(connectionStage.rawValue)). \(connectionStage.advice)"
             shimLog(message)
-            if reporting == false { diagnostic(message) }
+            diagnostic(message)
             resolvePendingToolListsOffline()
             if bridge != nil, let helper, let owner = activeApproval {
                 helper.prepare(owner) { [weak self] status in
@@ -613,8 +594,6 @@ final class Shim {
     }
 
     private func prepareApproval(_ pid: pid_t, lock: TrustLock) throws {
-        approvalReport = ""
-        approvalFailure = nil
         let home = directory.deletingLastPathComponent()
         let registered = FileManager.default.fileExists(atPath: ApprovalInstallation.agent(in: home).path)
         let install = try ApprovalInstallation.load(in: directory)
@@ -626,7 +605,6 @@ final class Shim {
         guard registered, let install, install.clientRule(pid: getpid()) != nil,
               XcodeMCP.loadTrustedPaths(at: directory.appendingPathComponent("config.json").path).contains(where: install.matchesEntry)
         else {
-            approvalFailure = .untrusted
             failStartup(ApprovalStatus.untrusted.message, stage: .approver)
             return
         }
@@ -634,7 +612,6 @@ final class Shim {
         do {
             client = try ApprovalConnection(home: home, installation: install)
         } catch {
-            approvalFailure = .unavailable
             failStartup(ApprovalStatus.unavailable.message, stage: .approver)
             return
         }
@@ -642,14 +619,12 @@ final class Shim {
         helper = client
         client.interrupted = { [weak self] in
             guard let self, bridge != nil else { return }
-            approvalFailure = .unavailable
             shimLog("Approval helper disconnected. Inspect the current Xcode prompt.")
-            if reporting == false { diagnostic(ApprovalStatus.unavailable.message) }
+            diagnostic(ApprovalStatus.unavailable.message)
         }
         client.prepare(lock.owner) { [weak self, weak client] status in
             guard let self, let client, helper === client else { return }
             guard status == .ready else {
-                approvalFailure = status
                 clearApproval()
                 failStartup(status.message, stage: .approver)
                 return
@@ -662,15 +637,13 @@ final class Shim {
         guard case .ready(let pid, _) = state, bridge == nil, trustLock == nil else { return }
         lastSpawnFailure = nil
         do {
-            let reconcile = confirmCleared
-            confirmCleared = false
-            trustLock = try TrustLock(directory: directory, wait: reconcile == false) { [weak self] result in
+            trustLock = try TrustLock(directory: directory) { [weak self] result in
                 guard let self, let lock = self.trustLock else { return }
                 do {
                     try result.get()
                     dlog("Acquired trust lock for Xcode pid \(pid)")
-                    if let pending = try lock.pendingXcode(confirmedXcode: reconcile ? pid : nil) {
-                        if reconcile == false && (pending == pid || kill(pending, 0) == 0 || errno != ESRCH) {
+                    if let pending = try lock.pendingApproval() {
+                        if pending.blocksStartup(for: pid) {
                             failStartup(ConnectionStage.unresolved.advice, stage: .unresolved)
                             return
                         }
@@ -679,7 +652,7 @@ final class Shim {
                     }
                     try prepareApproval(pid, lock: lock)
                 } catch {
-                    failStartup(error.localizedDescription, stage: lock.busy ? .queued : .local)
+                    failStartup(error.localizedDescription, stage: .local)
                 }
             }
             monitorStartup()
@@ -771,15 +744,19 @@ final class Shim {
 
     // MARK: run
 
+    func observePromptRecovery() throws -> XCTowerSignal.Observation {
+        try XCTowerSignal.approvalCleared.observe(in: directory) { [weak self] in
+            guard let self, connectionStage == .unresolved else { return }
+            connect()
+        }
+    }
+
     func run() throws {
         let lifecycle = XcodeLifecycle { [weak self] event in self?.receive(event) }
         let handoffs = try XCTowerSignal.projectOpened.observe(in: directory) { [weak self] in
             self?.projectOpened()
         }
-        let cleared = try XCTowerSignal.approvalCleared.observe(in: directory) { [weak self] in
-            guard let self, connectionStage == .unresolved else { return }
-            connect()
-        }
+        let cleared = try observePromptRecovery()
         lifecycle.start()
         let reader = Thread { [self] in
             while let line = readLine(strippingNewline: true) { DispatchQueue.main.async { self.handleAgentLine(line) } }

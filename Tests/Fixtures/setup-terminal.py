@@ -80,21 +80,33 @@ with tempfile.TemporaryDirectory(prefix="xctower-test-") as directory:
                ("parallel", b"\r"), ("No changes", b"\r")])
     assert not (home / ".xctower").exists()
 
-    def block_state():
-        (home / ".xctower").touch()
-        return b"t"
+    # Even a regressed command cannot open a bridge with an unusable state path.
+    state = home / ".xctower"
 
-    # Block the live test before it can reach a real Xcode session.
+    def block_state():
+        state.touch()
+        return b"t\r"
+
     run(home, [("Connect manually", b"\r"), ("Enable Auto Approve", b"\r"),
-               ("parallel", b"\r"), ("No changes", block_state),
-               ("Cannot prepare local state.", b"")], expected=1)
-    run(home, [("Live Xcode · Not tested · run xctower doctor --live", b"")], ("doctor",), expected=1)
-    for args in [("check",), ("doctor", "--prompt-cleared"), ("doctor", "--live", "--live"),
+               ("parallel", b"\r"), ("Enter Finish", block_state)])
+    for args in [("check",), ("doctor", "--live"), ("doctor", "--prompt-cleared"),
+                 ("doctor", "--live", "--prompt-cleared"), ("prompt-cleared", "extra"),
                  ("serve", "--live"), ("serve", "--prompt-cleared")]:
         run(home, [("Usage: xctower", b"")], args, expected=1)
-    run(home, [("Cannot prepare local state.", b"")], ("doctor", "--live", "--prompt-cleared"), expected=1)
-    (home / ".xctower").unlink()
-    print("Wizard live test, explicit prompt recovery and argument validation passed.")
+    state.unlink()
+    state.mkdir()
+    lock = state / "trust.lock"
+    interrupted = struct.pack("i", 2147483647)
+    lock.write_bytes(interrupted)
+    run(home, [("! Startup · An earlier connection", b"")], ("doctor",), expected=1)
+    assert list(state.iterdir()) == [lock] and lock.read_bytes() == interrupted
+    run(home, [("Interrupted approval cleared.", b"")], ("prompt-cleared",))
+    run(home, [("No interrupted approval", b"")], ("prompt-cleared",))
+    assert list(state.iterdir()) == [lock] and lock.stat().st_size == 0
+    assert not (home / ".local").exists()
+    lock.unlink()
+    state.rmdir()
+    print("Setup summary, read-only doctor, argument validation and prompt recovery passed.")
 
     run(home, [("Connect manually", b"\r"), ("Enable Auto Approve", b"\r"),
                ("parallel", b" \r"), ("Enter Apply", b"\r"), ("Summary", b"\r")])

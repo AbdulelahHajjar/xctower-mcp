@@ -16,24 +16,18 @@ final class Wizard {
     }
 
     func run() throws {
-        let test: Bool
-        do {
-            test = try walk()
-        } catch {
+        defer {
             terminal.close()
             for message in summary { print(message) }
-            throw error
         }
-        terminal.close()
-        for message in summary { print(message) }
-        if test { print(try ConnectionCheck().run(home: home)) }
+        try walk()
     }
 }
 
 // MARK: - Private
 
 private extension Wizard {
-    func walk() throws -> Bool {
+    func walk() throws {
         let home = home
         let only = only
         scan: while true {
@@ -69,16 +63,16 @@ private extension Wizard {
                             page -= 1
                             terminal.resetScroll()
                             continue
-                        case 113: return false
+                        case 113: return
                         case 10: break
                         default: continue
                         }
-                        guard try apply(state, edits, change, lease) else { return false }
+                        guard try apply(state, edits, change, lease) else { return }
                     } else { summary.append("No changes.") }
                     if only != nil && state.issues.isEmpty == false { throw Failure(state.issues.joined(separator: "\n")) }
                     summary += state.issues.map { "! " + $0 }
                     if edits.isEmpty == false || lease != nil { summary.append("Reconnect changed clients or start a new chat.") }
-                    if only != nil { return false }
+                    if only != nil { return }
                     if approval == false { summary.append("Enable Auto Approve later with xctower attach-approver.") }
                     if serialize == false { summary.append("Take turns later with xctower setup --lease.") }
                     return try finish()
@@ -112,7 +106,7 @@ private extension Wizard {
                 let key = try terminal.key()
                 switch key {
                 case 27 where page > 0: page -= 1
-                case 27, 113: return false
+                case 27, 113: return
                 case 114 where page == 0: continue scan
                 case 99 where page == 0: copy(state.location.entry)
                 case 10:
@@ -134,17 +128,13 @@ private extension Wizard {
         }
     }
 
-    func finish() throws -> Bool {
+    func finish() throws {
         terminal.discardInput()
         terminal.resetScroll()
         while true {
-            let lines = summary + ["", "Open a project in Xcode for a live check. Xcode may ask", "you to approve access. This checks a new connection."]
-            terminal.show("XCTower    Summary", lines, "T Test with Xcode    Enter Finish")
+            terminal.show("XCTower    Summary", summary, "Enter Finish")
             switch try terminal.key() {
-            case 116: return true
-            case 10, 27, 113:
-                summary.append("Live Xcode not tested. Run xctower doctor --live when ready.")
-                return false
+            case 10, 27, 113: return
             default: continue
             }
         }

@@ -10,8 +10,8 @@ example you can reproduce using a disposable project.
 
 - Include your Mac model, macOS, Xcode, agent versions and install method.
 - Say whether Xcode or the agent started first and which optional features were on.
-- Include the expected and actual result. Review the [failure summary](docs/troubleshooting.md#private-diagnostics)
-  before sharing. Leave out raw logs, personal paths and client settings.
+- Include the expected and actual result. [Keep diagnostics private](docs/troubleshooting.md#private-diagnostics)
+  by removing raw logs, personal paths and client settings.
 
 ## Send a change
 

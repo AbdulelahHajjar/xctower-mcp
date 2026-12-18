@@ -17,7 +17,7 @@ swift test -c release
   half canceled and replies in reverse order.
 - **Helper** · Replacement, wake, registration timeouts and uncertain presses.
 - **[CI](../.github/workflows/ci.yml)** · Repeat installations, unavailable signing identities,
-  state-directory errors, terminal setup, helper revision and release packaging.
+  read-only diagnostics, terminal setup, prompt recovery, helper revision and release packaging.
 
 For the terminal tests, substitute your installed CLI path below. Optional client cases use
 the installed Claude Code and Codex executables in temporary homes.
@@ -72,7 +72,7 @@ free, original windows remain, test processes have exited and a fresh listing su
   Homebrew upgrade and cleanup. Repeat the protected read from a new client.
 - Verify the helper’s process, signature and live grant independently.
 - Try a different helper revision. Check that the CLI reports the mismatch before
-  starting a bridge. Reattach explicitly and repeat the live check.
+  starting a bridge. Reattach explicitly and repeat the read in your agent.
 
 ## Distribution
 

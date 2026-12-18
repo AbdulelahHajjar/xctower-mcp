@@ -14,8 +14,7 @@ connection, choose the matching command.
 2. Add a server or switch an existing Apple connection. Switching keeps the server name
    and changes only the executable and arguments.
 3. Review and apply, then reconnect the affected clients. Existing chats can keep the old process.
-4. Open a project and press **T** on the wizard summary for a live test.
-   In each client, ask for `XcodeListWindows` and confirm the full project path.
+4. Open a project in Xcode. Ask each agent to call `XcodeListWindows` and confirm the full path.
 
 Use **arrows** and **Space** to choose, **Enter** to continue, **Esc** to go back and
 **Page Up / Page Down** to scroll. **Q** quits without writing before you apply.

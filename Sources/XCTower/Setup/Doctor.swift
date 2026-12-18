@@ -39,9 +39,7 @@ struct Doctor {
         }
         check("🪄 XCTower Auto Approve") {
             guard try installer.inspectApproval() != nil else { return "Off · approve in Xcode" }
-            let result = try ApprovalConnection.probe(home: home)
-            try result.requireReady(home: home)
-            return "Helper running · Accessibility granted"
+            return "Helper registered · Check Accessibility with xctower approver-status"
         }
         check("🚦 XCTower Serialize") {
             let enabled = try installer.leaseEnabled()
@@ -53,7 +51,7 @@ struct Doctor {
             try StartupRecord.inspect(home.appendingPathComponent(".xctower"))
             return "No pending Xcode approval or handoff"
         }
-        print("  Live Xcode · Not tested · run xctower doctor --live with a project open")
+        print("Local checks only. Xcode connectivity and Accessibility were not tested.")
         return healthy
     }
 }

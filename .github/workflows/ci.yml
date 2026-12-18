@@ -55,19 +55,22 @@ jobs:
           "$HOME/bin/xctower" setup --no-lease
           test ! -e "$HOME/.xctower/lease-required"
           "$HOME/bin/xctower" setup --lease
-          "$HOME/bin/xctower" --help | grep -F "doctor --live"
+          "$HOME/bin/xctower" doctor > "$HOME/doctor.txt" || { cat "$HOME/doctor.txt"; exit 1; }
+          grep -F "Local checks only." "$HOME/doctor.txt"
+          test ! -e "$HOME/.xctower/trust.lock"
+          test ! -e "$HOME/.xctower/logs/shim.log"
           "$HOME/bin/xctower" status
           codesign -dv "$HOME/bin/xctower" 2>&1 | grep -F 'Signature=adhoc'
           mkdir "$HOME/private-name"
           touch "$HOME/private-name/.xctower"
           invalid="$HOME/private-name"
           if output=$(HOME="$invalid" CFFIXED_USER_HOME="$invalid" \
-            XCTOWER_DEBUG=1 "$HOME/bin/xctower" doctor --live 2>&1); then
-            echo "Live diagnostics accepted an unusable state directory"
+            XCTOWER_DEBUG=1 "$HOME/bin/xctower" serve </dev/null 2>&1); then
+            echo "The server accepted an unusable state directory"
             exit 1
           fi
-          if [[ "$output" != "Cannot prepare local state."* || "$output" == *"private-name"* ]]; then
-            echo "Unexpected or unsafe live diagnostic output"
+          if [[ "$output" != "Cannot secure XCTower logs."* || "$output" == *"private-name"* ]]; then
+            echo "Unexpected or unsafe server startup error"
             exit 1
           fi
           missing=0000000000000000000000000000000000000000
