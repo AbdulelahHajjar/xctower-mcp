@@ -1,24 +1,19 @@
-# 🔌 Connect your agents
+# 🔌 Set up your agents
 
-Run `xctower setup` in an interactive terminal from any directory. To change just one
-connection, choose the matching command.
-
-| Client | Command |
-| --- | --- |
-| Claude Code | `xctower connect claude` |
-| Codex | `xctower connect codex` |
+Run `xctower setup` in an interactive terminal from any directory. Choose Claude Code, Codex
+or both. You can also [edit your MCP settings manually](#manual-configuration).
 
 ## Review the changes
 
-1. Choose the clients to connect. New selections start unchecked.
-2. Add a server or switch an existing Apple connection. Switching keeps the server name
-   and changes only the executable and arguments.
+1. Use the arrows and **Space** to select the agents to change. Agents marked
+   **Already using XCTower** keep their settings.
+2. Check what will change. Setup can add Xcode MCP, switch from Apple’s bridge or repair
+   an XCTower path. Updates keep the server name and change only the command and arguments.
 3. Review and apply, then reconnect the affected clients. Existing chats can keep the old process.
 4. Open a project in Xcode. Ask each agent to call `XcodeListWindows` and confirm the full path.
 
-Use **arrows** and **Space** to choose, **Enter** to continue, **Esc** to go back and
-**Page Up / Page Down** to scroll. **Q** quits without writing before you apply.
-Set `NO_COLOR` for plain output.
+Use **Enter** to continue, **Esc** to go back and **Page Up / Page Down** to scroll.
+**Q** quits without writing before you apply. Set `NO_COLOR` for plain output.
 
 <details>
 <summary>What setup reads and writes</summary>
@@ -37,11 +32,13 @@ Set `NO_COLOR` for plain output.
 
 ## Manual configuration
 
-Use the absolute CLI path from Homebrew or the source installer in place of
-`/Users/you/bin/xctower`. Keep `serve` as a separate argument. Merge the entry into
-your existing settings and reconnect.
+Replace `/Users/you/bin/xctower` with your installed path. For Homebrew, get the stable path
+with `echo "$(brew --prefix sevenbitstools/tap/xctower)/bin/xctower"`.
 
-**JSON clients, including Claude Code**
+If you already have an Xcode MCP entry, keep its name and update its command and arguments
+in place. Otherwise add the entry below. Reconnect the client after saving.
+
+**Claude Code** · `~/.claude.json` by default. Other JSON clients can use the same entry.
 
 ```json
 {

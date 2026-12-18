@@ -5,13 +5,11 @@ import Foundation
 @MainActor
 final class Wizard {
     let home: URL
-    let only: CodingClient?
     let terminal: Terminal
     var summary: [String] = []
 
-    init(home: URL, only: CodingClient?) throws {
+    init(home: URL) throws {
         self.home = home
-        self.only = only
         terminal = try Terminal()
     }
 
@@ -29,9 +27,8 @@ final class Wizard {
 private extension Wizard {
     func walk() throws {
         let home = home
-        let only = only
         scan: while true {
-            let state = try terminal.work("Checking user settings…") { try SetupState(home: home, only: only) }
+            let state = try terminal.work("Checking user settings…") { try SetupState(home: home) }
             terminal.resetScroll()
             let clients = state.clients
             var selected = Set<CodingClient>()
@@ -48,7 +45,7 @@ private extension Wizard {
                     if result != .ready { needsRepair = result.message }
                 } catch { needsRepair = error.localizedDescription }
             }
-            let last = only == nil ? 3 : 1
+            let last = 3
             while true {
                 let edits = clients.filter { selected.contains($0.client) }
                 let change = approval != state.approval || (approval && needsRepair != nil) ? approval : nil
@@ -69,16 +66,14 @@ private extension Wizard {
                         }
                         guard try apply(state, edits, change, lease) else { return }
                     } else { summary.append("No changes.") }
-                    if only != nil && state.issues.isEmpty == false { throw Failure(state.issues.joined(separator: "\n")) }
                     summary += state.issues.map { "! " + $0 }
                     if edits.isEmpty == false || lease != nil { summary.append("Reconnect changed clients or start a new chat.") }
-                    if only != nil { return }
                     if approval == false { summary.append("Enable Auto Approve later with xctower attach-approver.") }
                     if serialize == false { summary.append("Take turns later with xctower setup --lease.") }
                     return try finish()
                 }
                 if page == 0 {
-                    var lines = ["🔌 Connect your coding agents", "", "Choose where to use XCTower. Changes apply across projects.", ""]
+                    var lines = ["🔌 Set up Xcode MCP for your agents", "", "Select the agents to configure for all your projects.", ""]
                     for (index, row) in clients.enumerated() {
                         let checked = selected.contains(row.client) || row.action == .configured
                         let action = row.executable == nil ? "CLI unavailable · check PATH" : row.action.rawValue

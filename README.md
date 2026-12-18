@@ -6,7 +6,7 @@
 
 Keep Claude Code and Codex connected to Xcode MCP across project switches and Xcode restarts.
 
-[Install](#install-with-homebrew) · [Connect an agent](docs/clients.md) · [Troubleshoot](docs/troubleshooting.md) · [Test results](docs/reliability.md)
+[Install](#install-with-homebrew) · [Set up agents](docs/clients.md) · [Troubleshoot](docs/troubleshooting.md) · [Test results](docs/reliability.md)
 
 **30-second demo** · Claude Code and Codex start before Xcode. Five projects open,
 Auto Approve handles the prompts and both agents name all five without a manual reconnect.
@@ -47,9 +47,11 @@ xctower setup
 Every client using a trusted installation shares approval, including after updates.
 [Review its permissions](docs/xcode-trust.md) before enabling it.
 
-1. Choose **Claude Code**, **Codex** or both. Setup can add a connection or switch an existing one.
+1. Press **Space** to select **Claude Code**, **Codex** or both. Setup can add or update Xcode MCP.
 2. For a first run, choose **Setup later** for Auto Approve and let sessions work in parallel.
 3. Review the changes, apply them and reconnect the affected clients.
+
+You can also [configure Xcode MCP manually](docs/clients.md#manual-configuration).
 
 ### Check your connection
 
@@ -61,7 +63,7 @@ Every client using a trusted installation shares approval, including after updat
 | I want to… | Run |
 | --- | --- |
 | [Check local settings](docs/troubleshooting.md) | `xctower doctor` |
-| [Connect one agent](docs/clients.md) | `xctower connect claude` or `xctower connect codex` |
+| [Set up agents](docs/clients.md) | `xctower setup` |
 | [Check Accessibility](docs/xcode-trust.md) | `xctower approver-status` |
 | Return to manual approval | `xctower detach-approver` |
 | [See who has Xcode](docs/serialize.md) | `xctower status` |
@@ -78,7 +80,7 @@ Every client using a trusted installation shares approval, including after updat
 
 ## 📚 More guides
 
-- [Manual client settings](docs/clients.md#manual-configuration) · [Codex permissions](docs/clients.md#codex-permissions)
+- [Agent settings](docs/clients.md) · [Codex permissions](docs/clients.md#codex-permissions)
 - [Local signing](docs/source.md#local-development-signing) · [How reconnects work](docs/events.md)
 - [Run the tests](docs/testing.md) · [Release checklist](todo.md)
 - [Contribute](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)

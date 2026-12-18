@@ -28,12 +28,11 @@ struct Doctor {
                 let path = try installer.location().entry
                 guard let row = try client.inspect(home: home, entry: path) else { return nil }
                 guard row.executable != nil else { throw Failure("User entry found. Check the CLI on PATH.") }
-                let command = "xctower connect \(client.rawValue)"
                 switch row.action {
-                case .add: return "Not configured · \(command)"
-                case .migrate: return "\(row.key) · Apple bridge bypasses XCTower · \(command)"
+                case .add: return "Not configured · Run xctower setup"
+                case .migrate: return "\(row.key) · Apple bridge bypasses XCTower · Run xctower setup"
                 case .configured: return "\(row.key) · XCTower in user settings"
-                case .repair: throw Failure("Check the selected installation with \(command).")
+                case .repair: throw Failure("Run xctower setup to repair the XCTower path.")
                 }
             }
         }

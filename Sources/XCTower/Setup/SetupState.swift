@@ -10,14 +10,14 @@ struct SetupState: Sendable {
     let lease: Bool
     let trust: ApprovalTrust
 
-    init(home: URL, only: CodingClient? = nil) throws {
+    init(home: URL) throws {
         self.home = home
         let installer = Installer(home: home)
         let location = try installer.location()
         self.location = location
         var rows: [ClientConnection] = []
         var problems: [String] = []
-        for client in only.map({ [$0] }) ?? CodingClient.allCases {
+        for client in CodingClient.allCases {
             do {
                 if let row = try client.inspect(home: home, entry: location.entry) {
                     rows.append(row)
@@ -28,10 +28,10 @@ struct SetupState: Sendable {
         }
         clients = rows
         issues = problems
-        approval = only == nil ? try installer.approvalExpected() : false
-        lease = only == nil ? try installer.leaseEnabled() : false
+        approval = try installer.approvalExpected()
+        lease = try installer.leaseEnabled()
         let config = home.appendingPathComponent(".xctower/config.json")
-        let paths = only == nil && FileManager.default.fileExists(atPath: config.path)
+        let paths = FileManager.default.fileExists(atPath: config.path)
             ? XcodeMCP.loadTrustedPaths(at: config.path) : [location.entry]
         trust = ApprovalTrust(entry: location.entry, paths: paths)
     }

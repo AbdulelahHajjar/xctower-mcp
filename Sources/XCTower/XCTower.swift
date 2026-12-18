@@ -28,8 +28,7 @@ struct XCTower {
     Usage: xctower <command>
 
     Get started
-      setup                      Connect agents and choose optional features
-      connect claude | codex     Add, switch or repair one user-level connection
+      setup                      Configure agents, Auto Approve and Serialize
       doctor                     Check local installation, settings and startup state
       -h, --help, help           Show this help
 
@@ -98,9 +97,6 @@ struct XCTower {
             } else {
                 print("No interrupted approval to clear.")
             }
-        case "connect":
-            guard args.count == 1, let client = CodingClient(rawValue: args[0]) else { throw Failure(usage) }
-            try Wizard(home: home, only: client).run()
         case "attach-approver", "detach-approver", "approver-status":
             guard args.isEmpty else { throw Failure(usage) }
             let installer = Installer(home: home)
@@ -117,7 +113,7 @@ struct XCTower {
             let color = isatty(STDOUT_FILENO) == 1 && getenv("NO_COLOR") == nil
             print(color ? "\u{1b}[32m\(message)\u{1b}[0m" : message)
         case "setup":
-            if args.isEmpty { return try Wizard(home: home, only: nil).run() }
+            if args.isEmpty { return try Wizard(home: home).run() }
             guard args == ["--lease"] || args == ["--no-lease"] else { throw Failure(usage) }
             let enabled = args == ["--lease"]
             try SetupState.setLease(enabled, home: home)

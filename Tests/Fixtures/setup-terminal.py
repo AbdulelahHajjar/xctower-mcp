@@ -71,6 +71,10 @@ with tempfile.TemporaryDirectory(prefix="xctower-test-") as directory:
     home = Path(directory).resolve()
     (home / "bin").mkdir()
     shutil.copy2(binary, home / "bin/xctower")
+    for command in ("connect", "setup"):
+        for client in ("claude", "codex"):
+            run(home, [("Usage: xctower", b"")], (command, client), expected=1)
+    assert list(home.iterdir()) == [home / "bin"]
     run(home, [("interactive terminal", b"")], term="dumb", expected=1)
     run(home, [("interactive terminal", b"")], term="xctower-unknown-term", expected=1)
     run(home, [("Connect manually", b"q")], term="screen-256color")
@@ -153,7 +157,29 @@ with tempfile.TemporaryDirectory(prefix="xctower-test-") as directory:
     settings.unlink()
     print("Extra trust review, cancellation, redirected input and concurrent edit passed.")
 
-    for client in ["codex", "claude"]:
+    defaults = [("Enable Auto Approve", b"\r"), ("parallel", b"\r")]
+    apply = [("Enter Apply", b"\r"), ("configured in user settings", b"\r")]
+
+    # An in-place Claude migration must work without launching either client.
+    for name in ("claude", "codex"):
+        program = home / "bin" / name
+        program.write_text('#!/bin/sh\ntouch "$(dirname "$0")/invoked"\nexit 1\n')
+        program.chmod(0o700)
+    claude = home / ".claude.json"
+    codex = home / ".codex/config.toml"
+    apple = {"command": "xcrun", "args": ["mcpbridge"], "env": {"KEEP": "yes"}}
+    claude.write_text(json.dumps({"mcpServers": {"apple-tools": apple}}))
+    run(home, [("Switch from Apple", b" \r"), *defaults, *apply])
+    updated = dict(apple, command=entry, args=["serve"])
+    assert json.loads(claude.read_text()) == {"mcpServers": {"apple-tools": updated}}
+    assert not codex.exists() and not (home / "bin/invoked").exists()
+    assert not marker.exists() and not (home / "Library/LaunchAgents").exists()
+    claude.unlink()
+    for name in ("claude", "codex"):
+        (home / "bin" / name).unlink()
+    print("Setup migrated only the selected agent and preserved its server name and settings.")
+
+    for client in ("claude", "codex"):
         tool = shutil.which(client)
         if not tool:
             continue
@@ -167,20 +193,24 @@ with tempfile.TemporaryDirectory(prefix="xctower-test-") as directory:
             local.symlink_to(copy / executable.relative_to(bundle))
         else:
             shutil.copy2(executable, local)
-        args = ("connect", client)
-        settings = home / (".codex/config.toml" if client == "codex" else ".claude.json")
-        run(home, [("Add Xcode connection", b" \r"), ("Enter Apply", b"q")], args)
+        settings = codex if client == "codex" else claude
+        choose = [("Add Xcode connection", b" \r"), *defaults]
+        run(home, [*choose, ("Enter Apply", b"q")])
         assert not settings.exists()
-        run(home, [("Add Xcode connection", b" \r"), ("Enter Apply", b"\r")], args)
+        run(home, [*choose, *apply])
         saved = settings.read_bytes()
-        assert b"serve" in saved
-        run(home, [("Already using XCTower", b"\r")], args)
+        if client == "claude":
+            server = json.loads(saved)["mcpServers"]["xcode"]
+            assert server["command"] == entry and server["args"] == ["serve"]
+        else:
+            assert b"serve" in saved and entry.encode() in saved
+        run(home, [("Already using XCTower", b"\r"), *defaults, ("No changes", b"\r")])
         assert settings.read_bytes() == saved
         settings.write_text("[mcp_servers.xcode]\ncommand='other'\n" if client == "codex"
                             else '{"mcpServers":{"xcode":{"command":"other"}}}')
         conflict = settings.read_bytes()
-        run(home, [("occupied name", b"\r")], args, expected=1)
+        run(home, [("occupied name", b"q")])
         assert settings.read_bytes() == conflict
         settings.unlink()
         local.unlink()
-        print(client, "standalone cancellation, install, repeated setup and conflict passed.")
+        print(client, "wizard cancellation, install, repeated setup and conflict passed.")

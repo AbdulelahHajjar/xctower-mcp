@@ -36,7 +36,7 @@ jobs:
           test ! -e "$HOME/.xctower"
           swift setup.swift
           "$HOME/bin/xctower" -h | grep -F "doctor"
-          "$HOME/bin/xctower" help | grep -F "connect claude"
+          "$HOME/bin/xctower" help | grep -E '^  setup +Configure agents'
           if "$HOME/bin/xctower" setup </dev/null; then
             echo "Setup accepted redirected input"
             exit 1
