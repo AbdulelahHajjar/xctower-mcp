@@ -1,8 +1,18 @@
+<p align="center">
+  <img src="docs/assets/xctower.png" width="128" height="128" alt="XCTower logo">
+</p>
+
 # XCTower
 
-XCTower coordinates Xcode MCP sessions for Claude Code and Codex. It keeps
-your agents connected across project switches and restarts. You can start
-your client first. XCTower waits for you to open Xcode.
+XCTower keeps Claude Code and Codex connected to Xcode MCP across project
+switches and Xcode restarts. If you start an agent first, XCTower waits for
+you to open Xcode.
+
+**30-second demo** · Both agents start with Xcode closed, then name all five
+open projects without a manual reconnect. [Auto Approve](#automatic-approval)
+handles Xcode’s access prompts.
+
+https://github.com/user-attachments/assets/ace6027b-a69f-4a53-ad6c-7c3b6104431b
 
 **Experimental preview.** Start with manual approval. The optional helper recognizes
 English Xcode prompts. See [test results and limits](docs/reliability.md).
