@@ -19,8 +19,10 @@ swift test -c release
 - **[CI](../.github/workflows/ci.yml)** · Repeat installations, unavailable signing identities,
   read-only diagnostics, terminal setup, prompt recovery, helper revision and release packaging.
 
-For the terminal tests, substitute your installed CLI path below. Optional client cases use
-the installed Claude Code and Codex executables in temporary homes.
+For the terminal tests, pass an installed CLI with its matching helper. The tests copy both
+into temporary source and Homebrew layouts. They check that a broken install stops diagnosis
+and a repaired one reveals duplicate entries and a pending approval. Optional client cases
+use the installed Claude Code and Codex executables in temporary homes.
 
 ```sh
 python3 Tests/Fixtures/setup-terminal.py ~/bin/xctower

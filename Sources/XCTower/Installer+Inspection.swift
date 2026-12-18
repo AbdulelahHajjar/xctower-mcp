@@ -31,9 +31,17 @@ extension Installer {
 
     func validatePayload(_ location: ApprovalInstallation) throws {
         let file = companion(for: location)
-        try verify(file, ApprovalInstallation.label)
-        guard try revision(file) == ApprovalInstallation.revision else {
-            throw Failure("The helper payload and CLI do not match. Reinstall XCTower.")
+        do {
+            try verify(file, ApprovalInstallation.label)
+            guard try revision(file) == ApprovalInstallation.revision else {
+                throw Failure("The helper payload and CLI do not match.")
+            }
+        } catch {
+            let cause = error.localizedDescription.replacingOccurrences(of: file.path, with: file.lastPathComponent)
+            let remedy = location.cellar == nil
+                ? "Run swift setup.swift from the XCTower checkout."
+                : "Run brew reinstall sevenbitstools/tap/xctower."
+            throw Failure("\(cause) \(remedy)")
         }
     }
 

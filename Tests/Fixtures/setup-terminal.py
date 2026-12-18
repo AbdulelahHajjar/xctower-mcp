@@ -15,6 +15,24 @@ import termios
 import time
 
 binary = Path(sys.argv[1]).resolve()
+prefix = binary.parent.parent
+payload = prefix / "libexec/xctower-approver" if prefix.parent.parent.name == "Cellar" else (
+    prefix / ".xctower/libexec/xctower-approver"
+)
+
+
+def doctor(home, command):
+    result = subprocess.run(
+        [command, "doctor"],
+        env=dict(HOME=str(home), CFFIXED_USER_HOME=str(home), PATH="/usr/bin:/bin",
+                 DEVELOPER_DIR=str(home / "missing-developer-tools")),
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 1, result
+    assert "\033" not in result.stdout, result.stdout
+    return result.stdout
 
 
 def run(home, steps, args=("setup",), term="xterm-256color", expected=0):
@@ -55,6 +73,8 @@ def run(home, steps, args=("setup",), term="xterm-256color", expected=0):
             if select.select([master], [], [], 0.1)[0]: output += os.read(master, 8192)
         if task.poll() is None: raise RuntimeError(("still running",output[-1200:]))
         assert task.wait(timeout=2) == expected, task.returncode
+        if args == ("doctor",):
+            assert b"\033" not in output, output
         restored = termios.tcgetattr(slave)
         # The kernel sets PENDIN while reprocessing queued input on a mode change.
         restored[3] &= ~termios.PENDIN
@@ -102,7 +122,48 @@ with tempfile.TemporaryDirectory(prefix="xctower-test-") as directory:
     lock = state / "trust.lock"
     interrupted = struct.pack("i", 2147483647)
     lock.write_bytes(interrupted)
+    duplicate = home / ".claude.json"
+    bridge = {"command": "xcrun", "args": ["mcpbridge"]}
+    original = json.dumps({"mcpServers": {"first": bridge, "second": bridge}})
+    duplicate.write_text(original)
+    cli = home / "bin/xctower"
+    failed = doctor(home, cli)
+    assert failed.startswith("! Installation · ") and "swift setup.swift" in failed, failed
+    assert "xctower-approver" in failed and str(home) not in failed, failed
+    assert len(failed.splitlines()) == 2 and "Settings skipped" in failed, failed
+    assert list(state.iterdir()) == [lock] and lock.read_bytes() == interrupted
+
+    companion = state / "libexec/xctower-approver"
+    companion.parent.mkdir()
+    shutil.copy2(payload, companion)
+    checked = doctor(home, cli)
+    assert checked.startswith("✓ Installation · Source verified\n✓ Xcode · "), checked
+    assert checked.count("· Check manually in Xcode") == 1 and "While Xcode is Open" in checked, checked
+    assert "! Claude Code · Multiple Xcode entries" in checked and "! Startup · An earlier connection" in checked, checked
+    assert "Local checks only." in checked and "xcode-select" not in checked, checked
+    assert duplicate.read_text() == original and lock.read_bytes() == interrupted
+    print(checked.splitlines()[1])
+
+    with tempfile.TemporaryDirectory(prefix="xctower-brew-") as temporary:
+        brew = Path(temporary).resolve()
+        keg = brew / "Cellar/xctower/1.0"
+        (keg / "bin").mkdir(parents=True)
+        (brew / "opt").mkdir()
+        (brew / "opt/xctower").symlink_to(keg)
+        command = brew / "opt/xctower/bin/xctower"
+        shutil.copy2(binary, command)
+        failed = doctor(home, command)
+        assert "brew reinstall sevenbitstools/tap/xctower" in failed and "Settings skipped" in failed, failed
+        (keg / "libexec").mkdir()
+        shutil.copy2(payload, keg / "libexec/xctower-approver")
+        checked = doctor(home, command)
+        assert checked.startswith("✓ Installation · Homebrew verified\n✓ Xcode · "), checked
+        assert "! Claude Code · Multiple Xcode entries" in checked and "! Startup · An earlier connection" in checked
+
+    duplicate.unlink()
     run(home, [("! Startup · An earlier connection", b"")], ("doctor",), expected=1)
+    companion.unlink()
+    companion.parent.rmdir()
     assert list(state.iterdir()) == [lock] and lock.read_bytes() == interrupted
     run(home, [("Interrupted approval cleared.", b"")], ("prompt-cleared",))
     run(home, [("No interrupted approval", b"")], ("prompt-cleared",))

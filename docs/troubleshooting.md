@@ -3,14 +3,21 @@
 **If a tool call failed mid-action, check the workspace before retrying.** Xcode may have
 acted already. XCTower never replays the request or quits Xcode to recover.
 
-1. **Run `xctower doctor`** to check local installation, developer tools, agent settings,
-   helper registration, leases and pending approvals. It exits nonzero on errors. It never
-   connects to Xcode, asks for permissions or changes your settings.
-2. **Using Auto Approve?** Run `xctower approver-status` to check the running helper and
+1. **Run `xctower doctor`**. It checks the installed package and Xcode’s `mcpbridge` first.
+   If either fails, follow the fix on the `!` line and rerun. Once both pass, it checks
+   agent settings, helper registration, leases and pending approvals. Errors exit with code 1.
+   It never connects to Xcode, asks for permissions or changes your settings.
+2. **Check [external access](../README.md#requirements) in Xcode.** The reminder in
+   `doctor` appears even when access is enabled. XCTower leaves this check to you.
+3. **Using Auto Approve?** Run `xctower approver-status` to check the running helper and
    [Accessibility access](xcode-trust.md).
-3. **Check the connection in your agent.** Open a project in Xcode, verify any access request
+4. **Check the connection in your agent.** Open a project in Xcode, verify any access request
    and ask the agent to call `XcodeListWindows`. Confirm the project path. Agents can cache
    tool names even when Xcode is closed. [Check client permissions](clients.md#codex-permissions).
+
+**Which Xcode does doctor check?** With Xcode open, only the running copy counts.
+Multiple project windows are fine. With Xcode closed, one compatible copy known to macOS
+is enough. To check a specific copy, open just that one and rerun `xctower doctor`.
 
 ## If a connection is stuck
 

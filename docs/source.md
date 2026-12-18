@@ -13,7 +13,7 @@ A fresh install uses ad hoc signing, manual approval and parallel sessions.
 You can start without a certificate or Accessibility access.
 Use `~/bin/xctower` wherever these guides say `xctower` if that directory is outside your `PATH`.
 
-Run `~/bin/xctower doctor` to check local settings. Open a project and
+Run `~/bin/xctower doctor` to [check prerequisites and settings](troubleshooting.md). Open a project and
 [confirm the connection in your agent](clients.md#review-the-changes).
 
 ## Installer options

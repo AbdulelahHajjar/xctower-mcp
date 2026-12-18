@@ -3,30 +3,41 @@ import Foundation
 
 @MainActor
 struct Doctor {
-    let home: URL
-    private(set) var healthy = true
+    let installer: Installer
+    var locate: (Installer) throws -> ApprovalInstallation = { try $0.location() }
+    var xcode = XcodePrerequisite()
 
-    init(home: URL) { self.home = home }
-
-    mutating func run() -> Bool {
-        let home = self.home
-        let installer = Installer(home: home)
-        check("Installation") {
-            let location = try installer.location()
+    func run() -> Bool {
+        let home = installer.home
+        let location: ApprovalInstallation
+        do {
+            location = try locate(installer)
             try installer.validatePayload(location)
-            return location.cellar == nil ? "Source · verified" : "Homebrew · verified"
+            success("Installation", location.cellar == nil ? "Source verified" : "Homebrew verified")
+        } catch {
+            return stop("Installation", error)
         }
-        check("Xcode") {
-            let path = try Signing.run("/usr/bin/xcode-select", ["-p"], capture: true)
-            guard path.hasPrefix("/"), FileManager.default.isExecutableFile(atPath: path + "/usr/bin/mcpbridge") else {
-                throw Failure("Select full Xcode 26.3 or later with mcpbridge in Xcode Settings → Locations.")
+        do {
+            success("Xcode", try xcode.inspect())
+        } catch {
+            return stop("Xcode", error)
+        }
+        installer.report("· Check manually in Xcode → Settings → Intelligence → Model Context Protocol")
+        installer.report("  Allow External Agents to Use Xcode Tools → While Xcode is Open")
+        installer.report("")
+
+        var healthy = true
+        func check(_ name: String, read: () throws -> String?) {
+            do {
+                if let value = try read() { success(name, value) }
+            } catch {
+                healthy = false
+                installer.report("! \(name) · \(error.localizedDescription)")
             }
-            return "Developer tools and mcpbridge available"
         }
         for client in CodingClient.allCases {
             check(client.title) {
-                let path = try installer.location().entry
-                guard let row = try client.inspect(home: home, entry: path) else { return nil }
+                guard let row = try client.inspect(home: home, entry: location.entry) else { return nil }
                 guard row.executable != nil else { throw Failure("User entry found. Check the CLI on PATH.") }
                 switch row.action {
                 case .add: return "Not configured · Run xctower setup"
@@ -50,7 +61,7 @@ struct Doctor {
             try StartupRecord.inspect(home.appendingPathComponent(".xctower"))
             return "No pending Xcode approval or handoff"
         }
-        print("Local checks only. Xcode connectivity and Accessibility were not tested.")
+        installer.report("Local checks only. Xcode connectivity and Accessibility were not tested.")
         return healthy
     }
 }
@@ -58,17 +69,16 @@ struct Doctor {
 // MARK: - Private
 
 private extension Doctor {
-    mutating func check(_ name: String, read: () throws -> String?) {
-        do {
-            if let value = try read() {
-                let neutral = value.hasPrefix("Not configured") || value.contains("bypasses")
-                let color = isatty(STDOUT_FILENO) == 1 && getenv("NO_COLOR") == nil
-                let mark = neutral ? "·" : color ? "\u{1b}[32m✓\u{1b}[0m" : "✓"
-                print("\(mark) \(name) · \(value)")
-            }
-        } catch {
-            healthy = false
-            print("! \(name) · \(error.localizedDescription)")
-        }
+    func stop(_ name: String, _ error: Error) -> Bool {
+        installer.report("! \(name) · \(error.localizedDescription)")
+        installer.report("  Settings skipped. Run xctower doctor again.")
+        return false
+    }
+
+    func success(_ name: String, _ value: String) {
+        let neutral = value.hasPrefix("Not configured") || value.contains("bypasses")
+        let color = isatty(STDOUT_FILENO) == 1 && getenv("NO_COLOR") == nil
+        let mark = neutral ? "·" : color ? "\u{1b}[32m✓\u{1b}[0m" : "✓"
+        installer.report("\(mark) \(name) · \(value)")
     }
 }

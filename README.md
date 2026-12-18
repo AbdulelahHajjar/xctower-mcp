@@ -18,7 +18,7 @@ https://github.com/user-attachments/assets/ace6027b-a69f-4a53-ad6c-7c3b6104431b
 - 🔌 **Start with Xcode closed.** Open a project when you’re ready. XCTower connects for you.
 - 🪄 **[Auto Approve](docs/xcode-trust.md)** handles verified Xcode access prompts while you’re away.
 - 🚦 **[Serialize](docs/serialize.md)** lets sessions take turns in Xcode while you keep editing code.
-- 🩺 **[Doctor](docs/troubleshooting.md)** checks local settings for duplicate servers and blocked connections.
+- 🩺 **[Doctor](docs/troubleshooting.md)** checks prerequisites, duplicate servers and pending approvals.
 
 > [!IMPORTANT]
 > **Source preview.** Homebrew builds XCTower on your Mac. Auto Approve and Serialize
@@ -30,8 +30,9 @@ https://github.com/user-attachments/assets/ace6027b-a69f-4a53-ad6c-7c3b6104431b
 ### Requirements
 
 - macOS 26 or later and full Xcode 26.3 or later with Swift 6.2+ and `mcpbridge`.
-- In **Xcode → Settings → Intelligence**, enable
-  [Allow External Agents to Use Xcode Tools](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode).
+- In **Xcode → Settings → Intelligence → Model Context Protocol**, set
+  [Allow External Agents to Use Xcode Tools](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode)
+  to **While Xcode is Open**. **Always** also works.
 
 ### Set up your first session
 
@@ -55,6 +56,9 @@ You can also [configure Xcode MCP manually](docs/clients.md#manual-configuration
 
 ### Check your connection
 
+Run [`xctower doctor`](docs/troubleshooting.md) to check XCTower and Xcode before agent
+settings. Xcode can be closed for this step.
+
 1. Open a project in Xcode. Check the requesting app and path before clicking **Allow**.
 2. Ask your agent to call `XcodeListWindows` and confirm the project path.
 
@@ -62,7 +66,7 @@ You can also [configure Xcode MCP manually](docs/clients.md#manual-configuration
 
 | I want to… | Run |
 | --- | --- |
-| [Check local settings](docs/troubleshooting.md) | `xctower doctor` |
+| [Check prerequisites and settings](docs/troubleshooting.md) | `xctower doctor` |
 | [Set up agents](docs/clients.md) | `xctower setup` |
 | [Check Accessibility](docs/xcode-trust.md) | `xctower approver-status` |
 | Return to manual approval | `xctower detach-approver` |

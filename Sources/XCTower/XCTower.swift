@@ -29,7 +29,7 @@ struct XCTower {
 
     Get started
       setup                      Configure agents, Auto Approve and Serialize
-      doctor                     Check local installation, settings and startup state
+      doctor                     Check XCTower, Xcode, agent settings and startup state
       -h, --help, help           Show this help
 
     🪄 XCTower Auto Approve
@@ -88,8 +88,7 @@ struct XCTower {
             }
         case "doctor":
             guard args.isEmpty else { throw Failure(usage) }
-            var doctor = Doctor(home: home)
-            if doctor.run() == false { exit(1) }
+            if Doctor(installer: Installer(home: home)).run() == false { exit(1) }
         case "prompt-cleared":
             guard args.isEmpty else { throw Failure(usage) }
             if try StartupRecord.confirmCleared(directory) {
