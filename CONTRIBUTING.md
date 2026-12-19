@@ -5,7 +5,7 @@ For an unexpected approval or data exposure, [send a private report](SECURITY.md
 
 ## Report a bug
 
-[Open an issue](https://github.com/AbdulelahHajjar/xctower-mcp/issues/new) with the smallest
+[Open an issue](https://github.com/AbdulelahHajjar/xctower-mcp-proxy/issues/new) with the smallest
 example you can reproduce using a disposable project.
 
 - Include your Mac model, macOS, Xcode, agent versions and install method.

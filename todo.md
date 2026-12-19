@@ -5,7 +5,7 @@ hardware and launcher for each new run. Keep project paths out of shared reports
 
 ## 🚀 First use
 
-- [x] Choose XCTower, the `xctower` command and the `xctower-mcp` repository.
+- [x] Choose XCTower, the `xctower` command and the `xctower-mcp-proxy` repository.
 - [x] Add the icon and [30-second cold-start demo](README.md) to the README.
 - [x] Adopt the [MIT license](LICENSE) and a GitHub no-reply address.
 - [x] Create the [SevenBits Homebrew tap](https://github.com/SevenBitsTools/homebrew-tap).

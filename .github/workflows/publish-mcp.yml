@@ -8,7 +8,7 @@ on:
 jobs:
   publish:
     if: >-
-      github.repository == 'AbdulelahHajjar/xctower-mcp' &&
+      github.repository_id == '1501363613' && github.repository_owner == 'AbdulelahHajjar' &&
       ((github.event_name == 'release' && !github.event.release.prerelease) ||
        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
@@ -30,24 +30,47 @@ jobs:
             echo "::error::Expected a stable release tag like v1.2.3"
             exit 1
           fi
-          jq -n --arg tag "$tag" '{
+          jq -n --arg tag "$tag" --arg repo "$GITHUB_REPOSITORY" --arg id "$GITHUB_REPOSITORY_ID" '{
             "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
             name: "io.github.AbdulelahHajjar/xctower-xcode-mcp",
             title: "XCTower for Xcode MCP",
-            description: "Reconnect Claude Code and Codex to Xcode after restarts, with optional auto-approval and handoffs.",
+            description: "Xcode MCP proxy for coding agents with automatic reconnection and optional Auto Approve.",
             version: ($tag | ltrimstr("v")),
             repository: {
-              url: "https://github.com/AbdulelahHajjar/xctower-mcp",
+              url: "https://github.com/\($repo)",
               source: "github",
-              id: "1501363613"
+              id: $id
             },
-            websiteUrl: "https://github.com/AbdulelahHajjar/xctower-mcp/blob/\($tag)/README.md#install-with-homebrew",
+            websiteUrl: "https://github.com/\($repo)/blob/\($tag)/README.md#install-with-homebrew",
             icons: [{
-              src: "https://raw.githubusercontent.com/AbdulelahHajjar/xctower-mcp/\($tag)/docs/assets/xctower.png",
+              src: "https://raw.githubusercontent.com/\($repo)/\($tag)/docs/assets/xctower.png",
               mimeType: "image/png",
               sizes: ["384x384"]
             }]
           }' > server.json
+
+      # Manual runs backfill missing versions. An existing release can still
+      # reference an earlier repository name, but its GitHub ID must match.
+      - name: Check the published version before backfilling
+        if: github.event_name == 'workflow_dispatch'
+        id: lookup
+        run: |
+          path=$(jq -r '"\(.name | @uri)/versions/\(.version)"' server.json)
+          status=$(curl -sS --retry 2 -o existing.json -w '%{http_code}' \
+            "https://registry.modelcontextprotocol.io/v0.1/servers/$path")
+          case "$status" in
+            200)
+              jq -e --slurpfile expected server.json '
+                def identity: [.name, .version, .repository.source, .repository.id];
+                ._meta["io.modelcontextprotocol.registry/official"].status == "active" and
+                (.server | identity) == ($expected[0] | identity)
+              ' existing.json || { echo "::error::Unexpected registry entry or status"; exit 1; }
+              echo "published=true" >> "$GITHUB_OUTPUT"
+              echo "Already published. Keeping the original listing."
+              ;;
+            404) echo "No listing found for this version." ;;
+            *) echo "::error::Registry lookup returned HTTP $status"; exit 1 ;;
+          esac
 
       - name: Verify the publisher and validate the listing
         run: |
@@ -58,6 +81,7 @@ jobs:
           ./mcp-publisher validate
 
       - name: Publish using GitHub OIDC
+        if: steps.lookup.outputs.published != 'true'
         run: |
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish --skip-existing

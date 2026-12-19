@@ -3,8 +3,8 @@
 Check the [requirements](../README.md#requirements), then install for your account.
 
 ```sh
-git clone https://github.com/AbdulelahHajjar/xctower-mcp.git
-cd xctower-mcp
+git clone https://github.com/AbdulelahHajjar/xctower-mcp-proxy.git
+cd xctower-mcp-proxy
 swift setup.swift
 ~/bin/xctower setup
 ```

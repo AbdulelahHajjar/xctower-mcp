@@ -1,6 +1,6 @@
 # 🔐 Report a security issue
 
-[Send a private report on GitHub](https://github.com/AbdulelahHajjar/xctower-mcp/security/advisories/new)
+[Send a private report on GitHub](https://github.com/AbdulelahHajjar/xctower-mcp-proxy/security/advisories/new)
 if XCTower approves an unexpected prompt, connects to the wrong process, exposes private
 data or lets a session act on another project. Keep the details out of public issues.
 
