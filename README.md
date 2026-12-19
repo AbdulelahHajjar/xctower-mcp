@@ -4,19 +4,20 @@
 
 # XCTower
 
-Keep Claude Code and Codex connected to Xcode MCP across project switches and Xcode restarts.
+**Stop manually approving Xcode MCP connections.**
+
+XCTower is a local proxy for Apple’s Xcode MCP tools. Enable **[Auto Approve](docs/xcode-trust.md)** to let it click **Allow** for verified requests. XCTower reconnects your agent when Xcode restarts.
 
 [Install](#install-with-homebrew) · [Set up agents](docs/clients.md) · [Troubleshoot](docs/troubleshooting.md) · [Test results](docs/reliability.md)
 
-**30-second demo** · Claude Code and Codex start before Xcode. Five projects open,
-Auto Approve handles the prompts and both agents name all five without a manual reconnect.
+**30-second demo** · Two agents. Five projects. No manual Xcode approvals or reconnects.
 
 https://github.com/user-attachments/assets/ace6027b-a69f-4a53-ad6c-7c3b6104431b
 
 ## ✨ What you can do
 
-- 🔌 **Start with Xcode closed.** Open a project when you’re ready. XCTower connects for you.
-- 🪄 **[Auto Approve](docs/xcode-trust.md)** handles verified Xcode access prompts while you’re away.
+- 🪄 **[Auto Approve](docs/xcode-trust.md)** verifies each connection request before clicking **Allow**.
+- 🔌 **Start with Xcode closed.** XCTower connects when you open a project.
 - 🚦 **[Serialize](docs/serialize.md)** lets sessions take turns in Xcode while you keep editing code.
 - 🩺 **[Doctor](docs/troubleshooting.md)** checks prerequisites, duplicate servers and pending approvals.
 
@@ -36,30 +37,30 @@ https://github.com/user-attachments/assets/ace6027b-a69f-4a53-ad6c-7c3b6104431b
 
 ### Set up your first session
 
-Review the [Homebrew formula](https://github.com/SevenBitsTools/homebrew-tap/blob/main/Formula/xctower.rb)
-before installing. Prefer to skip Homebrew? [Use the source installer](docs/source.md).
+[Review the formula](https://github.com/SevenBitsTools/homebrew-tap/blob/main/Formula/xctower.rb) · [Install from source](docs/source.md)
 
 ```sh
 brew install sevenbitstools/tap/xctower
 xctower setup
 ```
 
-**Start with manual approval.** Auto Approve requires Accessibility and runs a helper at login.
-Every client using a trusted installation shares approval, including after updates.
-[Review its permissions](docs/xcode-trust.md) before enabling it.
+1. Connect your agent.
+   - **Claude Code or Codex** · Select either or both with **Space**.
+   - **Other agents** · If your agent supports local MCP servers over stdio, [configure `xctower serve` manually](docs/clients.md#manual-configuration).
+2. Choose how to handle Xcode access prompts.
+   - **Enable Auto Approve** starts a helper when you apply changes and at login.
+     Grant [Accessibility](docs/xcode-trust.md) to `xctower-approver` in System Settings.
+     All clients using the trusted installation share approval, including after updates.
+   - **Setup later** keeps approval manual.
+3. Review and apply the changes, then reconnect your agent.
 
-1. Press **Space** to select **Claude Code**, **Codex** or both. Setup can add or update Xcode MCP.
-2. For a first run, choose **Setup later** for Auto Approve and let sessions work in parallel.
-3. Review the changes, apply them and reconnect the affected clients.
-
-You can also [configure Xcode MCP manually](docs/clients.md#manual-configuration).
+Your agent’s tool permissions still apply.
 
 ### Check your connection
 
-Run [`xctower doctor`](docs/troubleshooting.md) to check XCTower and Xcode before agent
-settings. Xcode can be closed for this step.
+Run [`xctower doctor`](docs/troubleshooting.md) even with Xcode closed.
 
-1. Open a project in Xcode. Check the requesting app and path before clicking **Allow**.
+1. Open a project in Xcode. If prompted, verify the app and path before clicking **Allow**.
 2. Ask your agent to call `XcodeListWindows` and confirm the project path.
 
 ## 🧭 Quick reference
@@ -84,8 +85,7 @@ settings. Xcode can be closed for this step.
 
 ## 📚 More guides
 
-- [Agent settings](docs/clients.md) · [Codex permissions](docs/clients.md#codex-permissions)
-- [Local signing](docs/source.md#local-development-signing) · [How reconnects work](docs/events.md)
+- [Codex permissions](docs/clients.md#codex-permissions) · [Local signing](docs/source.md#local-development-signing) · [How reconnects work](docs/events.md)
 - [Run the tests](docs/testing.md) · [Release checklist](todo.md)
 - [Contribute](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)
 
