@@ -1,0 +1,63 @@
+name: Publish to the MCP Registry
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'AbdulelahHajjar/xctower-mcp' &&
+      ((github.event_name == 'release' && !github.event.release.prerelease) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Build the listing for the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          tag="$RELEASE_TAG"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a stable release tag like v1.2.3"
+            exit 1
+          fi
+          jq -n --arg tag "$tag" '{
+            "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+            name: "io.github.AbdulelahHajjar/xctower-xcode-mcp",
+            title: "XCTower for Xcode MCP",
+            description: "Reconnect Claude Code and Codex to Xcode after restarts, with optional auto-approval and handoffs.",
+            version: ($tag | ltrimstr("v")),
+            repository: {
+              url: "https://github.com/AbdulelahHajjar/xctower-mcp",
+              source: "github",
+              id: "1501363613"
+            },
+            websiteUrl: "https://github.com/AbdulelahHajjar/xctower-mcp/blob/\($tag)/README.md#install-with-homebrew",
+            icons: [{
+              src: "https://raw.githubusercontent.com/AbdulelahHajjar/xctower-mcp/\($tag)/docs/assets/xctower.png",
+              mimeType: "image/png",
+              sizes: ["384x384"]
+            }]
+          }' > server.json
+
+      - name: Verify the publisher and validate the listing
+        run: |
+          curl -fsSL --retry 2 -o publisher.tar.gz \
+            https://github.com/modelcontextprotocol/registry/releases/download/v1.8.38/mcp-publisher_linux_amd64.tar.gz
+          echo 'c557e5c544e38d598f39db471d79deb9380fbf59e4dd8257360fdd5ad955b4a9  publisher.tar.gz' | sha256sum --check -
+          tar -xzf publisher.tar.gz mcp-publisher
+          ./mcp-publisher validate
+
+      - name: Publish using GitHub OIDC
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish --skip-existing
