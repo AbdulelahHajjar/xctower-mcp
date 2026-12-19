@@ -7,7 +7,7 @@ for verified requests. It starts when attached and at each login.
 > [!IMPORTANT]
 > Accessibility grants broader control than the helper uses. Every client using the
 > trusted installation shares approval, including after updates. Keep manual approval
-> if you prefer to inspect requests yourself. Only English prompts are recognized.
+> if you prefer to inspect requests yourself.
 
 ## Enable the helper
 
@@ -55,9 +55,18 @@ check the connection in your agent and revoke the old CLI’s grant.
 
 ## What gets approved
 
-The helper checks the Xcode signature, one unambiguous dialog, a single Allow button and a
-live process matching the displayed PID and trusted path. A path cannot identify which client
-started the executable.
+[Apple lists English as Xcode’s language](https://apps.apple.com/us/app/xcode/id497799835?mt=12).
+Auto Approve looks for Xcode’s standard English access prompt even if your Mac uses another language.
+
+The helper verifies Xcode’s signature and looks for one prompt containing `to access Xcode?`
+with a single **Allow** button. The opening words can change.
+
+It reads the process ID (`PID:`) and executable path (`Path:`) from the prompt. The running
+process must match that path exactly, and the path must be on your trust list. A path cannot
+identify which client started the executable.
+
+If Xcode changes the prompt and XCTower can’t verify it, review the request in Xcode.
+If you trust it, you can approve it manually until an XCTower update supports the change.
 
 - **Trust list** · The helper reads `trustedPaths` in `~/.xctower/config.json` on each
   request. An empty list approves nothing. Custom executables can get approval without

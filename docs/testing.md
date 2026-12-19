@@ -45,6 +45,19 @@ macOS, Xcode, both client versions and install method. Use disposable projects o
    Record any new grants. [Remove the helper](xcode-trust.md#update-or-remove-the-helper)
    and revoke its grant before removing the CLI.
 
+### Check prompt language
+
+Use a test account and a disposable project. Repeat with macOS set to English, Arabic and
+Japanese. Omit prompt text, process IDs, paths and screenshots from reports.
+
+1. With Auto Approve off, connect a fresh client. Record the language of the question,
+   buttons and requester labels separately from the Mac’s language.
+2. Use [Accessibility Inspector](https://developer.apple.com/documentation/accessibility/accessibility-inspector)
+   without pressing either button. Compare the request, button and field identifiers across
+   clients, Xcode restarts and unrelated dialogs.
+3. In a separate run, [enable Auto Approve](xcode-trust.md#enable-the-helper). Confirm one
+   approval per fresh prompt and check that `XcodeListWindows` lists the correct project.
+
 ## Live trials
 
 **Use a test account and disposable projects.** Start with one full Xcode, external access

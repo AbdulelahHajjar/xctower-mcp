@@ -20,7 +20,7 @@ configuration files, raw logs, screenshots of your workspace and Accessibility d
    Revoking permission cannot undo an action Xcode already accepted.
 3. Use `xctower detach-approver` to return to manual approval.
 
-Security fixes target the latest source preview. Review [what gets approved](docs/xcode-trust.md#what-gets-approved)
+Security fixes target the latest release. Review [what gets approved](docs/xcode-trust.md#what-gets-approved)
 before enabling the helper again.
 
 [Report a Homebrew packaging issue privately](https://github.com/SevenBitsTools/homebrew-tap/security/advisories/new) · [Back to XCTower](README.md)

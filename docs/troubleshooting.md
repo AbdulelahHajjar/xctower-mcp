@@ -10,7 +10,8 @@ acted already. XCTower never replays the request or quits Xcode to recover.
 2. **Check [external access](../README.md#requirements) in Xcode.** The reminder in
    `doctor` appears even when access is enabled. XCTower leaves this check to you.
 3. **Using Auto Approve?** Run `xctower approver-status` to check the running helper and
-   [Accessibility access](xcode-trust.md).
+   [Accessibility access](xcode-trust.md). If a prompt stays open, [check what the helper recognizes](xcode-trust.md#what-gets-approved)
+   before deciding whether to approve it manually.
 4. **Check the connection in your agent.** Open a project in Xcode, verify any access request
    and ask the agent to call `XcodeListWindows`. Confirm the project path. Agents can cache
    tool names even when Xcode is closed. [Check client permissions](clients.md#codex-permissions).

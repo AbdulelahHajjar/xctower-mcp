@@ -7,6 +7,9 @@ without running interactive Claude Code or Codex sessions.
 **These timings describe individual runs.** We still need to test the following cases.
 
 - **Compatibility** · Slower Macs, Intel hardware, memory pressure and other Xcode versions.
+- **Prompt language** · [Live prompts](testing.md#check-prompt-language) under different macOS languages.
+  A separate check of Xcode 27.2’s app bundle returned English for all ten language
+  preferences tested, including Arabic and Japanese.
 - **Permissions** · First-time grants in a [fresh login](testing.md#check-a-fresh-login) and revoking Accessibility during a connection.
 - **Recovery** · Sleep and wake, restarting Xcode during a lease, and handing off a project with multiple windows or unsaved edits.
 
@@ -17,7 +20,7 @@ without running interactive Claude Code or Codex sessions.
   disabled entries, edited, missing or read-only files and rollback.
 - Terminal tests covered two terminal descriptions, resizing, interruption, plain output,
   quitting, repeat setup, Serialize toggles and input restoration. The wizard uses system ncurses.
-- The 0.1.0 upgrade from Homebrew preview 8 passed the formula tests in a separate prefix.
+- A Homebrew upgrade to 0.1.0 passed the formula tests in a separate prefix.
   Claude Code 2.1.352 and Codex 0.177.4 passed connection setup, cancellation, repeat setup
   and name conflicts in disposable homes. These checks used the installed CLIs without signing
   in to new chat sessions.

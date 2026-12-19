@@ -16,15 +16,13 @@ https://github.com/user-attachments/assets/ace6027b-a69f-4a53-ad6c-7c3b6104431b
 
 ## ✨ What you can do
 
-- 🪄 **[Auto Approve](docs/xcode-trust.md)** verifies each connection request before clicking **Allow**.
+- 🪄 **[Auto Approve](docs/xcode-trust.md)** verifies requests before clicking **Allow** on Xcode’s standard English prompt.
 - 🔌 **Start with Xcode closed.** XCTower connects when you open a project.
 - 🚦 **[Serialize](docs/serialize.md)** lets sessions take turns in Xcode while you keep editing code.
 - 🩺 **[Doctor](docs/troubleshooting.md)** checks prerequisites, duplicate servers and pending approvals.
 
-> [!IMPORTANT]
-> **Source preview.** Homebrew builds XCTower on your Mac. Auto Approve and Serialize
-> are off by default. The helper recognizes English Xcode prompts only.
-> [See tested configurations](docs/reliability.md).
+Homebrew builds XCTower on your Mac. Auto Approve and Serialize are off by default.
+[See tested configurations](docs/reliability.md).
 
 ## Install with Homebrew
 
