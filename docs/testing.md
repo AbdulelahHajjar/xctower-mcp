@@ -98,4 +98,4 @@ update path before publishing.
    intended launchers. Check Gatekeeper, signatures, Accessibility, Automation, a fresh
    prompt, automatic approval, a live reply and a project handoff after upgrade.
 
-[Verify event delivery](events.md#verify-event-delivery) · [Results](reliability.md) · [Release checklist](../todo.md)
+[Verify event delivery](events.md#verify-event-delivery) · [Results](reliability.md)

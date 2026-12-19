@@ -4,9 +4,11 @@ Live trials used one Apple M6 with 16 GiB, macOS 27.2.1 and Xcode 27.2 unless no
 The stress clients spoke MCP over stdio. They exercised real Xcode and approval prompts
 without running interactive Claude Code or Codex sessions.
 
-**These timings describe individual runs.** Slower Macs, memory pressure, Intel execution,
-real sleep and wake, other Xcode versions and first-time permissions in a fresh login
-still need coverage. [See open checks](../todo.md).
+**These timings describe individual runs.** We still need to test the following cases.
+
+- **Compatibility** · Slower Macs, Intel hardware, memory pressure and other Xcode versions.
+- **Permissions** · First-time grants in a [fresh login](testing.md#check-a-fresh-login) and revoking Accessibility during a connection.
+- **Recovery** · Sleep and wake, restarting Xcode during a lease, and handing off a project with multiple windows or unsaved edits.
 
 ## Setup and doctor
 

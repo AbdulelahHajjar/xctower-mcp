@@ -86,7 +86,7 @@ Run [`xctower doctor`](docs/troubleshooting.md) even with Xcode closed.
 ## 📚 More guides
 
 - [Codex permissions](docs/clients.md#codex-permissions) · [Local signing](docs/source.md#local-development-signing) · [How reconnects work](docs/events.md)
-- [Run the tests](docs/testing.md) · [Release checklist](todo.md)
+- [Run the tests](docs/testing.md)
 - [Contribute](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)
 
 ## License
