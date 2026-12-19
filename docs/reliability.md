@@ -8,13 +8,16 @@ without running interactive Claude Code or Codex sessions.
 
 - **Compatibility** · Slower Macs, Intel hardware, memory pressure and other Xcode versions.
 - **Prompt language** · [Live prompts](testing.md#check-prompt-language) under different macOS languages.
-  A separate check of Xcode 27.2’s app bundle returned English for all ten language
-  preferences tested, including Arabic and Japanese.
+  Xcode 27.2’s app bundle returned English for all ten preferences tested, including Arabic
+  and Japanese. The helper still needs **Allow**, `PID:` and `Path:`.
 - **Permissions** · First-time grants in a [fresh login](testing.md#check-a-fresh-login) and revoking Accessibility during a connection.
 - **Recovery** · Sleep and wake, restarting Xcode during a lease, and handing off a project with multiple windows or unsaved edits.
 
 ## Setup and doctor
 
+- Xcode 27.2 showed the PID and path in one field. A separate AppKit alert reused the same
+  dialog, text and button identifiers. In a read-only AppKit test with a simulated startup,
+  the helper matched an Arabic question and rejected a conflicting PID and a renamed button.
 - Disposable homes with Claude Code 2.1.348 and Codex 0.177.4 covered new registrations,
   renamed Apple entries, repeat setup, cancellation and conflicts. Cases included duplicates,
   disabled entries, edited, missing or read-only files and rollback.

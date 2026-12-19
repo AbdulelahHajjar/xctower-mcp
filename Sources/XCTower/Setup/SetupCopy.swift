@@ -9,10 +9,10 @@ enum SetupCopy {
             "working without waiting for you to click Allow.", "",
             "🔐 Requires Accessibility",
             "A helper starts when you apply this change and at each login.",
-            "It listens for Xcode window events and clicks Allow only for",
-            "verified Xcode requests from trusted executables.",
-            "Any client using them qualifies. macOS grants broader control",
-            "than the helper uses.", "",
+            "It listens for Xcode window events and clicks Allow when the",
+            "PID and path match the connecting XCTower process, regardless",
+            "of the question. All clients using this install share approval.",
+            "Accessibility grants broader control than the helper uses.", "",
             "Only grant access if you’re comfortable. XCTower is open source.",
             "You can review the code first and enable this later.", ""
         ]

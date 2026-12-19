@@ -6,7 +6,7 @@
 
 **Stop manually approving Xcode MCP connections.**
 
-XCTower is a local proxy for Apple’s Xcode MCP tools. Enable **[Auto Approve](docs/xcode-trust.md)** to let it click **Allow** for verified requests. XCTower reconnects your agent when Xcode restarts.
+XCTower is a local proxy for Apple’s Xcode MCP tools. Enable **[Auto Approve](docs/xcode-trust.md)** to let it click **Allow** when your agent connects. XCTower reconnects your agent when Xcode restarts.
 
 [Install](#install-with-homebrew) · [Set up agents](docs/clients.md) · [Troubleshoot](docs/troubleshooting.md) · [Test results](docs/reliability.md)
 
@@ -16,7 +16,7 @@ https://github.com/user-attachments/assets/ace6027b-a69f-4a53-ad6c-7c3b6104431b
 
 ## ✨ What you can do
 
-- 🪄 **[Auto Approve](docs/xcode-trust.md)** verifies requests before clicking **Allow** on Xcode’s standard English prompt.
+- 🪄 **[Auto Approve](docs/xcode-trust.md#what-gets-approved)** matches the process ID and path to your active XCTower connection.
 - 🔌 **Start with Xcode closed.** XCTower connects when you open a project.
 - 🚦 **[Serialize](docs/serialize.md)** lets sessions take turns in Xcode while you keep editing code.
 - 🩺 **[Doctor](docs/troubleshooting.md)** checks prerequisites, duplicate servers and pending approvals.

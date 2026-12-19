@@ -7,8 +7,6 @@ import Foundation
 package enum XcodeMCP {
     package static let stateDir = (NSHomeDirectory() as NSString).appendingPathComponent(".xctower")
     package static var configPath: String { (stateDir as NSString).appendingPathComponent("config.json") }
-    /// The alert's heading contains this; the identity line starts with the prefix.
-    package static let dialogTitleNeedle = "to access Xcode?"
     package static let pathLinePrefix = "Path:"
 
     package static func runningXcodePIDs() -> [pid_t] {

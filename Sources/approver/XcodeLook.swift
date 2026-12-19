@@ -51,6 +51,10 @@ struct XcodeLook {
         return value
     }
 
+    static func isDialog(_ window: AXUIElement) throws -> Bool {
+        try read(window, kAXSubroleAttribute, optional: true) as? String == kAXDialogSubrole
+    }
+
     static func title(_ element: AXUIElement) throws -> String? {
         try read(element, kAXTitleAttribute, optional: true) as? String
     }

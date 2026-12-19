@@ -9,6 +9,43 @@ struct ApprovalSessionTests {
     private let button = AXUIElementCreateSystemWide()
     private let path = "/test/bin/client"
 
+    @Test func managedStartupIgnoresTheQuestionAndFieldOrder() {
+        var session = ApprovalSession()
+        let original = dialog(lines: ["Connect this client?", "PID: 42\r\nPath: \(path)"])
+        let fresh = dialog(lines: ["Path: \(path)\nPID: 42", "هل تريد المتابعة؟"])
+        let result = session.decide(
+            [original],
+            trusted: [path],
+            executable: { $0 == 42 ? path : nil },
+            press: { _ in
+                #expect(fresh.requestPID == original.requestPID)
+                let attempt = try fresh.verifiedAttempt(original: original, managed: true) { 19 }
+                #expect(attempt == 19)
+                return .success
+            }
+        )
+        #expect(result == .pressed(42))
+    }
+
+    @Test func theQuestionCannotReplaceALiveStartupOrViceVersa() throws {
+        let details = "Path: \(path)\nPID: 42"
+        let prompt = dialog(lines: ["Allow Agent to access Xcode?", details])
+        let other = dialog(lines: ["Allow another action?", details])
+        #expect(throws: XcodeLook.Error.self) {
+            try prompt.verifiedAttempt(original: prompt, managed: true) { nil }
+        }
+        for (before, after) in [(prompt, other), (other, prompt), (other, other)] {
+            #expect(throws: XcodeLook.Error.self) {
+                try after.verifiedAttempt(original: before, managed: false) { 19 }
+            }
+        }
+        let custom = try prompt.verifiedAttempt(original: prompt, managed: false) {
+            Issue.record("A custom executable cannot use XCTower’s startup")
+            return 19
+        }
+        #expect(custom == nil)
+    }
+
     @Test func privateErrorDetailsStayOutOfDiagnostics() {
         var session = ApprovalSession()
         let result = session.decide(
@@ -87,6 +124,9 @@ struct ApprovalSessionTests {
             [dialog(buttons: [button, button])],
             [dialog(lines: ["Path: /test/bin/client-extra", "PID: 42"])],
             [dialog(lines: ["Path: \(path)"])],
+            [dialog(lines: ["Path: \(path)", "PID: 42"])],
+            [dialog(lines: ["Path: \(path)\nPID: 42", "PID: 99"])],
+            [dialog(lines: ["Path: \(path)\nPID: 42", "Path: /wrong/bin"])],
             [dialog(lines: ["Path: \(path)", "PID: 42\nPID: 7"])],
             [dialog(lines: ["PID: 42"])],
             [dialog(lines: ["Path: \(path)", "PID: -1"])]

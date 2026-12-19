@@ -269,15 +269,15 @@ private extension Approver {
                               AXIsProcessTrusted(), XcodeMCP.runningXcodePIDs() == [pid], XcodeMCP.isXcode(pid) else {
                             throw XcodeLook.Error("The approval target changed.")
                         }
-                        var attempt: Int64?
-                        if install.isManaged(client, pid: requester) {
+                        let attempt = try fresh.verifiedAttempt(
+                            original: original,
+                            managed: install.isManaged(client, pid: requester)
+                        ) {
                             guard let owner, let peer, peer.isConnected,
                                   peer.pid == requester, owner.xcode == pid, owner.requester == requester,
                                   paths.contains(where: install.matchesEntry), install.clientRule(pid: requester) != nil,
-                                  owner.isActive(in: directory) else {
-                                throw XcodeLook.Error("No matching active XCTower startup. Check for a stale prompt.")
-                            }
-                            attempt = owner.attempt
+                                  owner.isActive(in: directory) else { return nil }
+                            return owner.attempt
                         }
                         let record = directory.appendingPathComponent("pending-press.json")
                         return try ApprovalRecord(xcode: pid, requester: requester, attempt: attempt).perform(at: record) {

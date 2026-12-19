@@ -2,7 +2,7 @@
 
 Xcode can ask you to click **Allow** when an agent connects. The optional
 [approval helper](../Sources/approver) listens for Xcode window events and clicks Allow
-for verified requests. It starts when attached and at each login.
+for trusted executables. It starts when attached and at each login.
 
 > [!IMPORTANT]
 > Accessibility grants broader control than the helper uses. Every client using the
@@ -55,22 +55,24 @@ check the connection in your agent and revoke the old CLI’s grant.
 
 ## What gets approved
 
+The helper verifies Xcode’s signature and looks for one untitled dialog with a single
+**Allow** button. It reads `PID:` and `Path:` together from the same text field. The running
+executable must match the displayed path exactly and be on your trust list.
+
+**For XCTower connections**, the helper checks that the process is actively connecting to
+that copy of Xcode. It ignores the question’s wording. A different permission with the same
+process details and **Allow** button during startup could also be approved.
+
+**For extra trusted executables**, the question must still contain `to access Xcode?`
+because those processes can connect without XCTower. A path cannot identify which client
+started the executable.
+
 [Apple lists English as Xcode’s language](https://apps.apple.com/us/app/xcode/id497799835?mt=12).
-Auto Approve looks for Xcode’s standard English access prompt even if your Mac uses another language.
-
-The helper verifies Xcode’s signature and looks for one prompt containing `to access Xcode?`
-with a single **Allow** button. The opening words can change.
-
-It reads the process ID (`PID:`) and executable path (`Path:`) from the prompt. The running
-process must match that path exactly, and the path must be on your trust list. A path cannot
-identify which client started the executable.
-
-If Xcode changes the prompt and XCTower can’t verify it, review the request in Xcode.
-If you trust it, you can approve it manually until an XCTower update supports the change.
+If the labels or button change, review the request in Xcode. If you trust it, you can
+approve it manually until an XCTower update supports the change.
 
 - **Trust list** · The helper reads `trustedPaths` in `~/.xctower/config.json` on each
-  request. An empty list approves nothing. Custom executables can get approval without
-  an active XCTower connection. Remove any paths you don’t trust. Canceling attachment
+  request. An empty list approves nothing. Remove any paths you don’t trust. Canceling attachment
   leaves a running helper and its existing permissions in place.
 - **Source** · Initial enrollment uses the exact CLI path. Keep it and its directories under
   your control.
